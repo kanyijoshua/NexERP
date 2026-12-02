@@ -7,6 +7,7 @@ export enum ApprovalDocumentKind {
   PurchaseRequisition = 3,
   Tender = 4,
   LeaveApplication = 5,
+  Record = 6,
 }
 
 export const approvalDocumentKindOptions = mapEnumToOptions(ApprovalDocumentKind);

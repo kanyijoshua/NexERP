@@ -526,7 +526,7 @@ export class WarehouseEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: `${dto.fromLocationCode ?? ''} → ${dto.toLocationCode ?? ''}` }),
     newRecord: () => ({ postingDate: today(), inTransitCode: 'IN-TRANSIT' }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: TransferStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:TransferStatus.${TransferStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Completed', value: dto.completed, type: 'boolean' },
     ],
     actions: [

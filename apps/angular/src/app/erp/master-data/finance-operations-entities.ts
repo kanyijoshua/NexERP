@@ -505,7 +505,7 @@ export class FinanceOperationsEntities {
       toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.customerName ?? undefined }),
       newRecord: () => ({}),
       facts: dto => [
-        { labelKey: 'Erp::Status', value: CollectionDocumentStatus[dto.status] },
+        { labelKey: 'Erp::Status', value: `Erp::Enum:CollectionDocumentStatus.${CollectionDocumentStatus[dto.status]}`, type: 'key' },
         { labelKey: 'Erp::RemainingAmount', value: dto.remainingAmount, type: 'currency' },
         { labelKey: 'Erp::TotalAmount', value: dto.totalAmount, type: 'currency' },
       ],

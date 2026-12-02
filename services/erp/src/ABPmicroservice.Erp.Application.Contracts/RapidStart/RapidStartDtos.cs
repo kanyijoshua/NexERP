@@ -26,6 +26,12 @@ public class ConfigTableInfoDto
 
     /// <summary>Whether the caller holds the permissions to write to the table.</summary>
     public bool CanWrite { get; set; }
+
+    /// <summary>Whether packages can carry the table. Ledgers and posted documents can be listed on the worksheet, not imported.</summary>
+    public bool IsImportable { get; set; }
+
+    /// <summary>The area's name to show, e.g. "Fixed Assets" for the area "FixedAssets".</summary>
+    public string AreaDisplayName { get; set; }
 }
 
 public class ConfigFieldInfoDto
@@ -38,6 +44,9 @@ public class ConfigFieldInfoDto
     public string DataType { get; set; }
 
     public List<string> EnumValues { get; set; }
+
+    /// <summary>The enum's type name when the field is an enum, so a value reads as <c>Enum:&lt;Type&gt;.&lt;Value&gt;</c>.</summary>
+    public string EnumType { get; set; }
 
     public bool IsKey { get; set; }
 

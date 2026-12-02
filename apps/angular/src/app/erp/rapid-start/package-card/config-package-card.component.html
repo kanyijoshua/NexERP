@@ -468,7 +468,7 @@
                 [attr.aria-label]="'Erp::Value' | abpLocalization"
                 [(ngModel)]="filter.value"
               >
-                <option *ngFor="let value of enumValuesOf(filter.field)" [value]="value">{{ value }}</option>
+                <option *ngFor="let value of enumValuesOf(filter.field)" [value]="value">{{ enumLabel(filter.field, value) }}</option>
               </select>
               <ng-template #freeText>
                 <input
@@ -591,7 +591,7 @@
                             [attr.aria-label]="'Erp::NewValue' | abpLocalization"
                             [(ngModel)]="mapping.newValue"
                           >
-                            <option *ngFor="let value of enumValuesOf(field.fieldName)" [value]="value">{{ value }}</option>
+                            <option *ngFor="let value of enumValuesOf(field.fieldName)" [value]="value">{{ enumLabel(field.fieldName, value) }}</option>
                           </select>
                           <ng-template #newFreeText>
                             <input

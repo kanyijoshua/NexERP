@@ -1,4 +1,4 @@
-import type { ConfigLineDto, CreateConfigLineDto, MoveConfigLineInput, UpdateConfigLineDto } from './models';
+import type { ConfigLineDto, ConfigTableInfoDto, CreateConfigLineDto, MoveConfigLineInput, UpdateConfigLineDto } from './models';
 import { RestService, Rest } from '@abp/ng.core';
 import type { ListResultDto } from '@abp/ng.core';
 import { Injectable } from '@angular/core';
@@ -31,6 +31,14 @@ export class ConfigWorksheetService {
     this.restService.request<any, ListResultDto<ConfigLineDto>>({
       method: 'GET',
       url: '/api/erp/config-worksheet',
+    },
+    { apiName: this.apiName,...config });
+
+
+  getTableCatalog = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, ListResultDto<ConfigTableInfoDto>>({
+      method: 'GET',
+      url: '/api/erp/config-worksheet/table-catalog',
     },
     { apiName: this.apiName,...config });
 

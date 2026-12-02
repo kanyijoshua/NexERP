@@ -77,14 +77,6 @@ export class ConfigWorksheetComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.packageService
-      .getTableCatalog()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(result => {
-        this.catalog = result.items ?? [];
-        this.catalogAreas = groupTablesByArea(this.catalog);
-      });
-
     this.load();
     this.companyService.companyChanged$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -100,6 +92,15 @@ export class ConfigWorksheetComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(result => this.setLines(result.items));
+
+    // Every table of the modules switched on in this company, so it is read again on a company switch.
+    this.service
+      .getTableCatalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        this.catalog = result.items ?? [];
+        this.catalogAreas = groupTablesByArea(this.catalog);
+      });
 
     this.packageService
       .getList({})
@@ -120,7 +121,14 @@ export class ConfigWorksheetComponent implements OnInit {
   }
 
   link(line: ConfigLineDto): TableLink | null {
-    return line.lineType === ConfigLineType.Table ? tablePageLink(line.entityName) : null;
+    if (line.lineType !== ConfigLineType.Table) {
+      return null;
+    }
+
+    // A table packages cannot carry opens its own page when it has one, never the import page.
+    const known = this.catalog.find(t => t.entityName === line.entityName);
+    const link = tablePageLink(line.entityName);
+    return known && !known.isImportable && link?.path === '/erp/rapid-start/import' ? null : link;
   }
 
   packageIdOf(code: string | undefined): string | undefined {

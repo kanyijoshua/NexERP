@@ -9,6 +9,7 @@ export interface ConfigFieldInfoDto {
   displayName?: string;
   dataType?: string;
   enumValues: string[];
+  enumType?: string;
   isKey: boolean;
   isRequired: boolean;
   maxLength?: number;
@@ -110,6 +111,8 @@ export interface ConfigTableInfoDto {
   parentEntity?: string;
   relatedTables: string[];
   canWrite: boolean;
+  isImportable?: boolean;
+  areaDisplayName?: string;
 }
 
 export interface ConfigTableRunResultDto {

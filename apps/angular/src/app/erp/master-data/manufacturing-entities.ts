@@ -306,7 +306,7 @@ export class ManufacturingEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: () => ({ status: ProductionOrderStatus.FirmPlanned, quantity: 1, dueDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ProductionOrderStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ProductionOrderStatus.${ProductionOrderStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::MaterialCost', value: dto.materialCost, type: 'currency' },
       { labelKey: 'Erp::CapacityCost', value: dto.capacityCost, type: 'currency' },
       { labelKey: 'Erp::Wip', value: dto.wip, type: 'currency' },

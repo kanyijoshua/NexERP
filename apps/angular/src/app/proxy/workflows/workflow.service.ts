@@ -1,4 +1,4 @@
-import type { CopyWorkflowDto, CreateUpdateWorkflowDto, NewWorkflowFromTemplateDto, WorkflowConditionFieldDto, WorkflowDto, WorkflowTemplateDto } from './models';
+import type { ApprovalTableDto, CopyWorkflowDto, CreateUpdateWorkflowDto, NewWorkflowFromTemplateDto, WorkflowConditionFieldDto, WorkflowDto, WorkflowTemplateDto } from './models';
 import type { ApprovalDocumentKind } from './approval-document-kind.enum';
 import { RestService, Rest } from '@abp/ng.core';
 import type { ListResultDto } from '@abp/ng.core';
@@ -68,6 +68,14 @@ export class WorkflowService {
     },
     { apiName: this.apiName,...config });
   
+
+  getApprovalTables = (config?: Partial<Rest.Config>) =>
+    this.restService.request<any, ListResultDto<ApprovalTableDto>>({
+      method: 'GET',
+      url: '/api/erp/workflow/approval-tables',
+    },
+    { apiName: this.apiName,...config });
+
 
   getConditionFields = (kind: ApprovalDocumentKind, config?: Partial<Rest.Config>) =>
     this.restService.request<any, ListResultDto<WorkflowConditionFieldDto>>({

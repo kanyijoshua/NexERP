@@ -138,7 +138,7 @@ export class PartyLedgerEntriesComponent implements OnInit {
         labelKey: 'Erp::DocumentType',
         type: 'select',
         width: 120,
-        options: glEntryDocumentTypeOptions.map(o => ({ value: o.key, label: o.key })),
+        options: glEntryDocumentTypeOptions.map(o => ({ value: o.key, label: 'Erp::Enum:GLEntryDocumentType.' + o.key })),
       },
       { field: 'documentNo', labelKey: 'Erp::DocumentNo', width: 130 },
       { field: 'description', labelKey: 'Erp::Description', width: 220 },

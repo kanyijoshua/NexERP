@@ -210,6 +210,7 @@ export const ERP_ROUTE_MODULE: Record<string, string> = {
   'Erp::Menu:HumanResourceUnitsOfMeasure': 'HumanResources',
   'Erp::Menu:EmployeePostingGroups': 'HumanResources',
   'Erp::Menu:HumanResourcesSetup': 'HumanResources',
+  'Erp::Menu:RapidStart': 'RapidStart',
   'Erp::Menu:ConfigWorksheet': 'RapidStart',
   'Erp::Menu:ConfigPackages': 'RapidStart',
   'Erp::Menu:ConfigTemplates': 'RapidStart',
@@ -1341,6 +1342,15 @@ export const ERP_ROUTES: ABP.Route[] = [
     requiredPolicy: 'Erp.Profiles',
   },
   {
+    path: '/erp/setup/company-access',
+    name: 'Erp::Menu:CompanyAccess',
+    parentName: 'Erp::Menu:Setup',
+    iconClass: 'fas fa-building-lock',
+    order: 1,
+    layout: eLayoutType.application,
+    requiredPolicy: 'Erp.Companies.ManageAccess',
+  },
+  {
     path: '/erp/setup/general-ledger',
     name: 'Erp::Menu:GeneralLedgerSetup',
     parentName: 'Erp::Menu:Setup',
@@ -1484,10 +1494,19 @@ export const ERP_ROUTES: ABP.Route[] = [
     layout: eLayoutType.application,
     requiredPolicy: 'Erp.JobQueue',
   },
+  // A group of its own, so the page search finds these pages by "RapidStart" as well as by name.
+  {
+    name: 'Erp::Menu:RapidStart',
+    parentName: 'Erp::Menu:Setup',
+    iconClass: 'fas fa-rocket',
+    order: 9,
+    layout: eLayoutType.application,
+    requiredPolicy: 'Erp.RapidStart',
+  },
   {
     path: '/erp/rapid-start/worksheet',
     name: 'Erp::Menu:ConfigWorksheet',
-    parentName: 'Erp::Menu:Setup',
+    parentName: 'Erp::Menu:RapidStart',
     iconClass: 'fas fa-list-check',
     order: 9,
     layout: eLayoutType.application,
@@ -1496,7 +1515,7 @@ export const ERP_ROUTES: ABP.Route[] = [
   {
     path: '/erp/rapid-start/packages',
     name: 'Erp::Menu:ConfigPackages',
-    parentName: 'Erp::Menu:Setup',
+    parentName: 'Erp::Menu:RapidStart',
     iconClass: 'fas fa-box-open',
     order: 10,
     layout: eLayoutType.application,
@@ -1505,7 +1524,7 @@ export const ERP_ROUTES: ABP.Route[] = [
   {
     path: '/erp/rapid-start/templates',
     name: 'Erp::Menu:ConfigTemplates',
-    parentName: 'Erp::Menu:Setup',
+    parentName: 'Erp::Menu:RapidStart',
     iconClass: 'fas fa-clone',
     order: 11,
     layout: eLayoutType.application,
@@ -1514,7 +1533,7 @@ export const ERP_ROUTES: ABP.Route[] = [
   {
     path: '/erp/rapid-start/import',
     name: 'Erp::Menu:ImportData',
-    parentName: 'Erp::Menu:Setup',
+    parentName: 'Erp::Menu:RapidStart',
     iconClass: 'fas fa-file-import',
     order: 12,
     layout: eLayoutType.application,

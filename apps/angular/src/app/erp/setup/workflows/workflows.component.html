@@ -60,7 +60,11 @@
             <td>{{ w.description }}</td>
             <td>
               <span class="badge bg-light text-dark border">
-                {{ 'Erp::Enum:ApprovalDocumentKind.' + kindName(w) | abpLocalization }}
+                @if (appliesToLabel(w); as table) {
+                  <i class="fas fa-table me-1"></i>{{ table }}
+                } @else {
+                  {{ 'Erp::Enum:ApprovalDocumentKind.' + kindName(w) | abpLocalization }}
+                }
               </span>
             </td>
             <td class="text-end font-monospace">{{ w.minimumAmount ? (w.minimumAmount | erpAmount) : ('Erp::AnyAmount' | abpLocalization) }}</td>
@@ -253,9 +257,18 @@
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label fw-semibold" for="wf-kind">{{ 'Erp::AppliesTo' | abpLocalization }} *</label>
-                <select id="wf-kind" class="form-select" formControlName="documentKind">
-                  @for (o of documentKinds; track o.value) {
-                    <option [ngValue]="o.value">{{ 'Erp::Enum:ApprovalDocumentKind.' + o.key | abpLocalization }}</option>
+                <select id="wf-kind" class="form-select" formControlName="appliesTo">
+                  <optgroup [label]="'Erp::DocumentTypes' | abpLocalization">
+                    @for (o of documentKinds; track o.value) {
+                      <option [ngValue]="'k:' + o.value">{{ 'Erp::Enum:ApprovalDocumentKind.' + o.key | abpLocalization }}</option>
+                    }
+                  </optgroup>
+                  @for (group of approvalTableGroups; track group.area) {
+                    <optgroup [label]="('Erp::Tables' | abpLocalization) + ': ' + group.area">
+                      @for (t of group.tables; track t.name) {
+                        <option [ngValue]="'t:' + t.name">{{ t.displayName }}</option>
+                      }
+                    </optgroup>
                   }
                 </select>
               </div>
@@ -441,7 +454,7 @@
                               (ngModelChange)="onConditionValueChange()"
                             >
                               @for (opt of getColumnOption(cond.field)?.options; track opt) {
-                                <option [value]="opt">{{ opt }}</option>
+                                <option [value]="opt">{{ optionLabel(cond.field, opt) }}</option>
                               }
                             </select>
                           } @else if (getColumnOption(cond.field)?.type === 'date') {

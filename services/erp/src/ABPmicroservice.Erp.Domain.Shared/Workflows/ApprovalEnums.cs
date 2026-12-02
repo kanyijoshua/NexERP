@@ -22,6 +22,9 @@ public enum ApprovalDocumentKind
     PurchaseRequisition = 3,
     Tender = 4,
     LeaveApplication = 5,
+
+    /// <summary>A record of any table; the workflow names the table.</summary>
+    Record = 6,
 }
 
 /// <summary>

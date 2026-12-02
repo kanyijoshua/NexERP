@@ -34,30 +34,39 @@ public class CompanyResolver : DomainService
 {
     private readonly IRepository<Company, Guid> _companyRepository;
     private readonly IDistributedCache<TenantCompaniesCacheItem> _cache;
+    private readonly CompanyAccessManager _accessManager;
 
     public CompanyResolver(
         IRepository<Company, Guid> companyRepository,
-        IDistributedCache<TenantCompaniesCacheItem> cache
+        IDistributedCache<TenantCompaniesCacheItem> cache,
+        CompanyAccessManager accessManager
     )
     {
         _companyRepository = companyRepository;
         _cache = cache;
+        _accessManager = accessManager;
     }
 
     /// <summary>
-    /// Returns the requested company if it belongs to the current tenant, the tenant's default
-    /// company when none is requested, or null when the tenant has no company yet.
+    /// Returns the requested company if it belongs to the current tenant and the signed-in user
+    /// has access to it; when none is requested, the tenant's default company if the user may open
+    /// it, else the first one they may; null when there is none.
     /// </summary>
     public async Task<BasicCompanyInfo> ResolveAsync(Guid? requestedCompanyId)
     {
         var companies = await GetTenantCompaniesAsync();
+        var accessible = await _accessManager.GetAccessibleCompanyIdsAsync();
+        if (accessible != null)
+        {
+            companies = companies.Where(c => accessible.Contains(c.Id)).ToList();
+        }
 
         if (requestedCompanyId.HasValue)
         {
             var requested = companies.FirstOrDefault(c => c.Id == requestedCompanyId.Value);
             if (requested == null)
             {
-                // Unknown, or another tenant's: the tenant filter hides it either way.
+                // Unknown, another tenant's, or not granted to this user: all look the same.
                 throw new BusinessException(ErpErrorCodes.Companies.CompanyNotFound).WithData(
                     "CompanyId",
                     requestedCompanyId.Value

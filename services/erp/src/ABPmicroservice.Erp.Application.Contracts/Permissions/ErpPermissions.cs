@@ -328,6 +328,7 @@ public partial class ErpPermissions
         public const string Update = Default + ".Update";
         public const string Delete = Default + ".Delete";
         public const string Copy = Default + ".Copy";
+        public const string ManageAccess = Default + ".ManageAccess";
     }
 
     public static class Kanban

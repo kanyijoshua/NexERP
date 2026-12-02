@@ -123,7 +123,7 @@
             <div class="col-sm-5">
               <select id="gl-inv-rounding-type" class="form-select form-select-sm" formControlName="invRoundingType">
                 @for (opt of roundingTypeOptions; track opt.value) {
-                  <option [ngValue]="opt.value">{{ opt.key }}</option>
+                  <option [ngValue]="opt.value">{{ 'Erp::Enum:RoundingType.' + opt.key | abpLocalization }}</option>
                 }
               </select>
             </div>
@@ -133,7 +133,7 @@
             <div class="col-sm-5">
               <select id="gl-vat-rounding-type" class="form-select form-select-sm" formControlName="vatRoundingType">
                 @for (opt of roundingTypeOptions; track opt.value) {
-                  <option [ngValue]="opt.value">{{ opt.key }}</option>
+                  <option [ngValue]="opt.value">{{ 'Erp::Enum:RoundingType.' + opt.key | abpLocalization }}</option>
                 }
               </select>
             </div>

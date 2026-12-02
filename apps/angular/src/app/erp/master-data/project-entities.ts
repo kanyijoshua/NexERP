@@ -456,7 +456,7 @@ export class ProjectEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.resourceName ?? undefined }),
     newRecord: () => ({}),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: TimeSheetStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:TimeSheetStatus.${TimeSheetStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::TotalHours', value: dto.totalHours, type: 'number' },
     ],
     listActions: [

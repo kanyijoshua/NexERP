@@ -1,3 +1,4 @@
+import { LocalizationService } from '@abp/ng.core';
 import { ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +11,7 @@ import {
   ExportableEntityDto,
   ExportableFieldDto,
 } from '@proxy/exporting';
-import { saveBlob } from '../../erp-shared';
+import { enumMemberLabel, saveBlob } from '../../erp-shared';
 import { CompanyService } from '../../services/company.service';
 
 /**
@@ -27,6 +28,7 @@ export class DataExportComponent implements OnInit {
   private readonly toaster = inject(ToasterService);
   private readonly companyService = inject(CompanyService);
   private readonly service = inject(DataExportService);
+  private readonly localization = inject(LocalizationService);
 
   readonly ExportFormat = ExportFormat;
 
@@ -128,6 +130,11 @@ export class DataExportComponent implements OnInit {
   }
 
   /** Values a filter can offer as a list, when the field is an enum. */
+  /** An enum value of the field as text: its translation, or the value when it has none. */
+  enumLabel(fieldName: string | null | undefined, value: string): string {
+    return enumMemberLabel(this.localization, this.fields.find(f => f.name === fieldName)?.enumType, value);
+  }
+
   enumValuesOf(fieldName: string): string[] {
     return this.fields.find(f => f.name === fieldName)?.enumValues ?? [];
   }

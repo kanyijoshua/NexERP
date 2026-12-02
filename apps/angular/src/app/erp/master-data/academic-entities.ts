@@ -509,7 +509,7 @@ export class AcademicEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.fullName ?? undefined }),
     newRecord: term => ({ firstName: term ?? '', applicationDate: today(), gender: 0, sponsorship: 0, studyMode: StudyMode.FullTime }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ApplicationStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ApplicationStatus.${ApplicationStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::StudentNo', value: dto.studentNo },
     ],
     actions: [
@@ -626,7 +626,7 @@ export class AcademicEntities {
       admissionDate: today(),
     }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: StudentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:StudentStatus.${StudentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::ProgrammeCode', value: dto.programmeCode },
       { labelKey: 'Erp::CurrentStageCode', value: dto.currentStageCode },
     ],
@@ -737,7 +737,7 @@ export class AcademicEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ registrationDate: today(), registerFor: RegisterFor.Stage }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: RegistrationStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:RegistrationStatus.${RegistrationStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfUnits', value: dto.noOfUnits, type: 'number' },
       { labelKey: 'Erp::BilledAmount', value: dto.billedAmount, type: 'currency' },
     ],
@@ -891,7 +891,7 @@ export class AcademicEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ postingDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicDocumentStatus.${AcademicDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::TotalAmount', value: dto.totalAmount, type: 'currency' },
     ],
     actions: [
@@ -1008,7 +1008,7 @@ export class AcademicEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: `${dto.unitCode ?? ''} ${ExamType[dto.examType] ?? ''}`.trim() }),
     newRecord: () => ({ documentDate: today(), examType: ExamType.FinalExam }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicDocumentStatus.${AcademicDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfStudents', value: dto.noOfStudents, type: 'number' },
     ],
     actions: [

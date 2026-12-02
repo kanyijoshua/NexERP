@@ -22,6 +22,7 @@ import { InventorySetupComponent } from './inventory-setup/inventory-setup.compo
 import { ModulesComponent } from './modules/modules.component';
 import { NoSeriesComponent } from './no-series/no-series.component';
 import { ProfilesComponent } from './profiles/profiles.component';
+import { CompanyAccessComponent } from './company-access/company-access.component';
 import { ThemeSettingsComponent } from './theme/theme-settings.component';
 import { WebServicesComponent } from './web-services/web-services.component';
 import { WebhooksComponent } from './webhooks/webhooks.component';
@@ -153,6 +154,12 @@ const routes: Routes = [
     data: { requiredPolicy: 'Erp.Profiles' },
   },
   {
+    path: 'company-access',
+    component: CompanyAccessComponent,
+    canActivate: [permissionGuard],
+    data: { requiredPolicy: 'Erp.Companies.ManageAccess' },
+  },
+  {
     path: 'theme',
     component: ThemeSettingsComponent,
     canActivate: [permissionGuard],
@@ -190,6 +197,7 @@ const routes: Routes = [
     DataExportComponent,
     ThemeSettingsComponent,
     ProfilesComponent,
+    CompanyAccessComponent,
   ],
   imports: [ErpSharedModule, MatButtonModule, MatButtonToggleModule, RouterModule.forChild(routes)],
 })

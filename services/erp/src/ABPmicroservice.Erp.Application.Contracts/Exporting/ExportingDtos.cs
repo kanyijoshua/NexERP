@@ -32,6 +32,9 @@ public class ExportableFieldDto
     /// <summary>Values to pick from when the field is an enum.</summary>
     public List<string> EnumValues { get; set; }
 
+    /// <summary>The enum's type name when the field is an enum, so a value reads as <c>Enum:&lt;Type&gt;.&lt;Value&gt;</c>.</summary>
+    public string EnumType { get; set; }
+
     /// <summary>Whether this field is offered before the user asks for every column.</summary>
     public bool IncludedByDefault { get; set; }
 }

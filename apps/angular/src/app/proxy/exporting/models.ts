@@ -63,6 +63,7 @@ export interface ExportableFieldDto {
   displayName?: string;
   dataType?: string;
   enumValues: string[];
+  enumType?: string;
   includedByDefault: boolean;
 }
 

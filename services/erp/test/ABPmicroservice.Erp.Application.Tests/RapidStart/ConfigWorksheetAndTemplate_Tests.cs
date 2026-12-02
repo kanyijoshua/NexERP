@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using ABPmicroservice.Erp.Exporting;
+using ABPmicroservice.Erp.Modules;
 using ABPmicroservice.Erp.Permissions;
 using Shouldly;
 using Volo.Abp;
@@ -40,6 +41,61 @@ public class ConfigWorksheetAndTemplate_Tests : ErpApplicationTestBase
 
         var again = await InCompanyAsync(DefaultCompanyName, () => _worksheet.SuggestLinesAsync());
         again.Items.Count.ShouldBe(lines.Items.Count);
+    }
+
+    /// <summary>A worksheet line can name any table of a module that is on, importable or not.</summary>
+    [Fact]
+    public async Task The_Table_Catalog_Lists_Every_Table_Of_The_Modules_Switched_On()
+    {
+        var catalog = (await InCompanyAsync(DefaultCompanyName, () => _worksheet.GetTableCatalogAsync())).Items;
+
+        var customer = catalog.Single(t => t.EntityName == "Customer");
+        customer.IsImportable.ShouldBeTrue();
+        customer.Area.ShouldBe("Sales");
+
+        // Ledgers and other modules' tables are listed too, grouped by module.
+        var ledger = catalog.Single(t => t.EntityName == "GLEntry");
+        ledger.IsImportable.ShouldBeFalse();
+        var members = catalog.Single(t => t.EntityName == "PensionMember");
+        members.Area.ShouldBe("Pensions");
+        members.AreaDisplayName.ShouldNotContain(":");
+        catalog.Count.ShouldBeGreaterThan(100);
+
+        await InCompanyAsync(
+            DefaultCompanyName,
+            () => GetRequiredService<IModuleAppService>().SetEnabledAsync(new SetModuleEnabledInput { Code = ErpModuleRegistry.Pensions, Enabled = false })
+        );
+        try
+        {
+            var withoutPensions = (await InCompanyAsync(DefaultCompanyName, () => _worksheet.GetTableCatalogAsync())).Items;
+            withoutPensions.ShouldNotContain(t => t.Area == "Pensions");
+            withoutPensions.ShouldContain(t => t.EntityName == "Customer");
+
+            var ex = await Should.ThrowAsync<BusinessException>(() => InCompanyAsync(
+                DefaultCompanyName,
+                () => _worksheet.CreateAsync(new CreateConfigLineDto { LineType = ConfigLineType.Table, Name = "Members", EntityName = "PensionMember" })
+            ));
+            ex.Code.ShouldBe(ErpErrorCodes.Exporting.UnknownEntity);
+        }
+        finally
+        {
+            await InCompanyAsync(
+                DefaultCompanyName,
+                () => GetRequiredService<IModuleAppService>().SetEnabledAsync(new SetModuleEnabledInput { Code = ErpModuleRegistry.Pensions, Enabled = true })
+            );
+        }
+    }
+
+    [Fact]
+    public async Task A_Line_Can_Name_A_Table_Packages_Cannot_Carry()
+    {
+        var line = await InCompanyAsync(
+            DefaultCompanyName,
+            () => _worksheet.CreateAsync(new CreateConfigLineDto { LineType = ConfigLineType.Table, Name = "G/L Entries", EntityName = "glentry" })
+        );
+
+        line.EntityName.ShouldBe("GLEntry");
+        line.NoOfRecords.ShouldNotBeNull();
     }
 
     [Fact]

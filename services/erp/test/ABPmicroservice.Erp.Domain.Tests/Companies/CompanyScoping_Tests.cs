@@ -17,6 +17,9 @@ public class CompanyScoping_Tests : ErpDomainTestBase
     /// <summary>The chart of accounts the seeder gives every company: 7 core accounts, 3 VAT accounts, employee payables.</summary>
     private const int SeededAccountCount = 55;
 
+    /// <summary>The sample customer plus the six demonstration customers, all in the default company.</summary>
+    private const int SeededCustomerCount = 7;
+
     private readonly IRepository<Customer, Guid> _customerRepository;
     private readonly IRepository<GLAccount, Guid> _glAccountRepository;
     private readonly IDataFilter _dataFilter;
@@ -31,9 +34,9 @@ public class CompanyScoping_Tests : ErpDomainTestBase
     [Fact]
     public async Task Each_Company_Sees_Only_Its_Own_Data()
     {
-        // The seeder puts the sample customer in the default company only,
+        // The seeder puts the sample customers in the default company only,
         // and a full chart of accounts in both.
-        (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(1);
+        (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(SeededCustomerCount);
         (await InCompanyAsync(SecondCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(0);
 
         (await InCompanyAsync(DefaultCompanyName, () => _glAccountRepository.GetCountAsync())).ShouldBe(SeededAccountCount);
@@ -72,7 +75,7 @@ public class CompanyScoping_Tests : ErpDomainTestBase
         using (GetRequiredService<ICurrentTenant>().Change(tenantId))
         {
             // The tenant got its own companies and sample data, separate from the host's.
-            (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(1);
+            (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(SeededCustomerCount);
 
             // "C00010" already exists in the tenant's default company.
             await InCompanyAsync(
@@ -90,7 +93,7 @@ public class CompanyScoping_Tests : ErpDomainTestBase
         }
 
         // The host's default company is untouched by the tenant's data.
-        (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(1);
+        (await InCompanyAsync(DefaultCompanyName, () => _customerRepository.GetCountAsync())).ShouldBe(SeededCustomerCount);
     }
 
     [Fact]

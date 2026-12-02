@@ -696,7 +696,7 @@ export class PensionEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.sponsorName ?? undefined }),
     newRecord: () => ({ postingDate: today(), contributionPeriod: today(), contributionMode: PensionContributionMode.Normal }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: PensionDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:PensionDocumentStatus.${PensionDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfMembers', value: dto.noOfMembers, type: 'number' },
       { labelKey: 'Erp::TotalAmount', value: dto.totalAmount, type: 'currency' },
     ],
@@ -881,7 +881,7 @@ export class PensionEntities {
       },
     ],
     facts: dto => [
-      { labelKey: 'Erp::Status', value: MemberExitStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:MemberExitStatus.${MemberExitStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::GrossLumpsum', value: dto.grossLumpsum, type: 'currency' },
       { labelKey: 'Erp::TaxOnLumpsum', value: dto.taxOnLumpsum, type: 'currency' },
       { labelKey: 'Erp::NetPayable', value: dto.netPayable, type: 'currency' },

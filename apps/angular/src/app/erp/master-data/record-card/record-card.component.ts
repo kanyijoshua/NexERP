@@ -1,4 +1,4 @@
-import { PermissionService } from '@abp/ng.core';
+import { LocalizationService, PermissionService } from '@abp/ng.core';
 import { Confirmation, ConfirmationService, ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,6 +20,7 @@ import {
   recordPermission,
   recordToInput,
 } from '../../erp-shared';
+import { RecordApprovalDto, RecordApprovalService } from '@proxy/workflows';
 import { CompanyService } from '../../services/company.service';
 
 /** The id segment of the card route that opens an empty card. */
@@ -35,6 +36,13 @@ const MANAGE_REFRESH = '$refresh';
 const MANAGE_COPY = '$copy';
 const MANAGE_LINK = '$link';
 const MANAGE_DELETE = '$delete';
+const APPROVAL_SEND = '$approval-send';
+const APPROVAL_CANCEL = '$approval-cancel';
+
+/** DocumentStatus values a record approval moves through. */
+const APPROVAL_OPEN = 0;
+const APPROVAL_RELEASED = 1;
+const APPROVAL_PENDING = 2;
 
 @Component({
   selector: 'app-record-card',
@@ -51,6 +59,12 @@ export class RecordCardComponent implements OnInit {
   private readonly companyService = inject(CompanyService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly factBoxVisibility = inject(FactBoxVisibilityService);
+  private readonly recordApprovals = inject(RecordApprovalService);
+  private readonly localization = inject(LocalizationService);
+
+  /** The record's approval, when a workflow applies to its table; null otherwise. */
+  approval: RecordApprovalDto | null = null;
+  private approvalLoadedFor: string | null = null;
 
   /** Whether the side FactBox pane is shown; one remembered choice for every card. */
   readonly showFactBox = this.factBoxVisibility.visible;
@@ -86,6 +100,11 @@ export class RecordCardComponent implements OnInit {
 
   get isNew(): boolean {
     return !this.id;
+  }
+
+  /** The server table of the record, as attachments, chatter and approvals name it. */
+  get tableName(): string | null {
+    return this.entity.attachmentEntityType ?? this.entity.chatterEntityType ?? null;
   }
 
   /** The table the record's picture is stored against, or null when the card shows no picture. */
@@ -275,6 +294,12 @@ export class RecordCardComponent implements OnInit {
       case MANAGE_DELETE:
         this.remove();
         return;
+      case APPROVAL_SEND:
+        this.changeApproval(true);
+        return;
+      case APPROVAL_CANCEL:
+        this.changeApproval(false);
+        return;
     }
     const recordAction = this.actions.find(a => a.key === action.key);
     if (recordAction) {
@@ -335,6 +360,69 @@ export class RecordCardComponent implements OnInit {
       });
   }
 
+  /** Reads whether a workflow applies to the record's table and where its approval stands. */
+  private loadApproval(force = false): void {
+    const table = this.tableName;
+    const key = table && this.id ? `${table}:${this.id}` : null;
+    if (!key) {
+      this.approval = null;
+      this.approvalLoadedFor = null;
+      return;
+    }
+
+    if (!force && this.approvalLoadedFor === key) {
+      return;
+    }
+
+    this.approvalLoadedFor = key;
+    this.recordApprovals
+      .get(table!, this.id!, { skipHandleError: true })
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(approval => {
+        if (this.approvalLoadedFor === key) {
+          this.approval = approval;
+          this.updateComputedProperties();
+        }
+      });
+  }
+
+  /** Sends the record for approval, or withdraws its request. */
+  private changeApproval(send: boolean): void {
+    const table = this.tableName;
+    if (!table || !this.id || this.isBusy) {
+      return;
+    }
+
+    const input = { tableName: table, recordId: this.id };
+    this.isBusy = true;
+    (send ? this.recordApprovals.sendRequest(input) : this.recordApprovals.cancelRequest(input))
+      .pipe(
+        finalize(() => (this.isBusy = false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(approval => {
+        this.approval = approval;
+        this.toaster.success(send ? 'Erp::SavedSuccessfully' : 'Erp::ApprovalRequestCanceled');
+        this.updateComputedProperties();
+      });
+  }
+
+  private approvalStatusKey(): string | null {
+    switch (this.approval?.status) {
+      case APPROVAL_PENDING:
+        return 'Erp::RecordApprovalStatus.PendingApproval';
+      case APPROVAL_RELEASED:
+        return 'Erp::RecordApprovalStatus.Released';
+      case APPROVAL_OPEN:
+        return 'Erp::RecordApprovalStatus.Open';
+      default:
+        return this.approval?.hasWorkflow ? 'Erp::RecordApprovalStatus.Open' : null;
+    }
+  }
+
   private resolveEntityKey(): string {
     let curr: ActivatedRoute | null = this.route;
     while (curr) {
@@ -364,7 +452,19 @@ export class RecordCardComponent implements OnInit {
     this.recordNo = item.code || null;
     this.reportCodes = recordReportCodes(this.entity);
     this.facts = this.entity.facts ? this.entity.facts(this.record) : [];
+    const approvalStatus = this.approvalStatusKey();
+    if (approvalStatus) {
+      this.facts = [...this.facts, { labelKey: 'Erp::ApprovalStatus', value: this.localization.instant(approvalStatus) }];
+    }
     this.actions = (this.entity.actions ?? []).filter(a => !a.visible || a.visible(this.record));
+    const pending = this.approval?.status === APPROVAL_PENDING;
+    const approvalActions: ErpBarAction[] = this.approval?.hasWorkflow || pending
+      ? [
+          pending
+            ? { key: APPROVAL_CANCEL, labelKey: 'Erp::CancelApprovalRequest', icon: 'fas fa-ban', category: 'approval', promoted: false }
+            : { key: APPROVAL_SEND, labelKey: 'Erp::SendApprovalRequest', icon: 'fas fa-paper-plane', category: 'approval', promoted: true },
+        ]
+      : [];
     this.barActions = [
       ...this.actions.map(a => ({
         key: a.key,
@@ -374,6 +474,7 @@ export class RecordCardComponent implements OnInit {
         category: a.category,
         promoted: a.promoted,
       })),
+      ...approvalActions,
       { key: MANAGE_REFRESH, labelKey: 'Erp::Refresh', icon: 'fas fa-rotate', category: 'manage', promoted: false },
       { key: MANAGE_COPY, labelKey: 'Erp::CopyRecord', icon: 'fas fa-copy', category: 'manage', promoted: false, permission: this.createPermission },
       { key: MANAGE_LINK, labelKey: 'Erp::CopyLink', icon: 'fas fa-link', category: 'manage', promoted: false },
@@ -425,6 +526,7 @@ export class RecordCardComponent implements OnInit {
       });
     }
     this.updateComputedProperties();
+    this.loadApproval();
 
     if (this.isNew || !this.entity.related) {
       this.related = [];

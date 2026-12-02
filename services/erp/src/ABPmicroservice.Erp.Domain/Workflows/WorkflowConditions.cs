@@ -14,7 +14,7 @@ using ABPmicroservice.Erp.Sales;
 namespace ABPmicroservice.Erp.Workflows;
 
 /// <summary>A field of a document a workflow condition can test, e.g. "Buy-From Vendor No.".</summary>
-public sealed record WorkflowConditionField(string Field, string Label, WorkflowConditionFieldType Type, IReadOnlyList<string> Options);
+public sealed record WorkflowConditionField(string Field, string Label, WorkflowConditionFieldType Type, IReadOnlyList<string> Options, string EnumType = null);
 
 /// <summary>
 /// The conditions of a workflow's trigger step ("Amount >= 1000; CurrencyCode = USD"). Every scalar
@@ -72,7 +72,8 @@ public static class WorkflowConditions
                 property.Name,
                 Caption(property.Name),
                 TypeOf(valueType),
-                valueType.IsEnum ? Enum.GetNames(valueType) : Array.Empty<string>()));
+                valueType.IsEnum ? Enum.GetNames(valueType) : Array.Empty<string>(),
+                valueType.IsEnum ? valueType.Name : null));
         }
 
         return fields;

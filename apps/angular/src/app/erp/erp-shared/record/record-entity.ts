@@ -132,7 +132,8 @@ export function toRecordTableColumns(columns: RecordColumn[]): ErpTableColumn[] 
 export interface RecordFact {
   labelKey: string;
   value: string | number | boolean | null | undefined;
-  type?: 'text' | 'currency' | 'number' | 'boolean';
+  /** `key`: the value is a localization key, e.g. an enum member's `Erp::Enum:<Enum>.<Member>`. */
+  type?: 'text' | 'currency' | 'number' | 'boolean' | 'key';
   /** Colours a boolean fact red when true, e.g. "Blocked". */
   warnWhenTrue?: boolean;
 }

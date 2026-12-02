@@ -3,12 +3,15 @@ import { Observable, filter, map } from 'rxjs';
 import { DocumentLineOption, RecordAction, RecordColumn, RecordEntity, RecordField, RecordSection } from '../erp-shared';
 import { RecordDialogService } from '../erp-shared/record/record-dialog.service';
 
-/** Enum options labelled `Erp::Enum:<EnumName>.<Member>`. */
+/**
+ * Enum options labelled `Erp::Enum:<EnumName>.<Member>`. An option key that is already a full
+ * key (`Erp::RequisitionType:InternalRequest`) contributes only its member name.
+ */
 export function enumOptions(
   options: { key: string; value: number }[],
   enumName: string,
 ): DocumentLineOption[] {
-  return options.map(o => ({ value: o.value, label: `Erp::Enum:${enumName}.${o.key}` }));
+  return options.map(o => ({ value: o.value, label: `Erp::Enum:${enumName}.${o.key.split(/[:.]/).pop()}` }));
 }
 
 /** A typed term as a code: upper case, no spaces at the ends, cut to the field length. */

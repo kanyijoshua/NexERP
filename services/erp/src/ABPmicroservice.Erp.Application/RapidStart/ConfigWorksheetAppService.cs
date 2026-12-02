@@ -20,19 +20,19 @@ public class ConfigWorksheetAppService : ErpAppService, IConfigWorksheetAppServi
     private const int SortStep = 10;
 
     private readonly IRepository<ConfigLine, Guid> _lineRepository;
-    private readonly ConfigTableRegistry _tables;
+    private readonly ErpEntityRegistry _entities;
     private readonly RapidStartAccess _access;
     private readonly IEntityQueryExecutor _queryExecutor;
 
     public ConfigWorksheetAppService(
         IRepository<ConfigLine, Guid> lineRepository,
-        ConfigTableRegistry tables,
+        ErpEntityRegistry entities,
         RapidStartAccess access,
         IEntityQueryExecutor queryExecutor
     )
     {
         _lineRepository = lineRepository;
-        _tables = tables;
+        _entities = entities;
         _access = access;
         _queryExecutor = queryExecutor;
     }
@@ -42,13 +42,18 @@ public class ConfigWorksheetAppService : ErpAppService, IConfigWorksheetAppServi
         return new ListResultDto<ConfigLineDto>(await ToDtosAsync(await GetOrderedAsync()));
     }
 
+    public async Task<ListResultDto<ConfigTableInfoDto>> GetTableCatalogAsync()
+    {
+        return new ListResultDto<ConfigTableInfoDto>(await _access.GetWorksheetCatalogAsync());
+    }
+
     [Authorize(ErpPermissions.RapidStart.Manage)]
     public async Task<ConfigLineDto> CreateAsync(CreateConfigLineDto input)
     {
         string entityName = null;
         if (input.LineType == ConfigLineType.Table)
         {
-            entityName = (await _access.CheckReadAsync(input.EntityName)).Name;
+            entityName = await _access.CheckWorksheetTableAsync(input.EntityName);
         }
 
         var lines = await GetOrderedAsync();
@@ -188,7 +193,7 @@ public class ConfigWorksheetAppService : ErpAppService, IConfigWorksheetAppServi
     /// <summary>How many records a table holds now, when the caller may read it.</summary>
     private async Task<long?> CountAsync(string entityName)
     {
-        if (entityName == null || _tables.Find(entityName) == null || !await _access.CanReadAsync(entityName))
+        if (entityName == null || _entities.Find(entityName) == null || !await _access.CanReadAsync(entityName))
         {
             return null;
         }

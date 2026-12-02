@@ -191,7 +191,7 @@ export class ServiceEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: () => ({ startingDate: today(), invoicePeriod: ServiceInvoicePeriod.Month }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ServiceContractStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ServiceContractStatus.${ServiceContractStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::AnnualAmount', value: dto.annualAmount, type: 'currency' },
       { labelKey: 'Erp::PeriodAmount', value: dto.periodAmount, type: 'currency' },
       { labelKey: 'Erp::NextInvoiceDate', value: dto.nextInvoiceDate },
@@ -313,7 +313,7 @@ export class ServiceEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: () => ({ priority: ServicePriority.Medium, orderDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ServiceOrderStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ServiceOrderStatus.${ServiceOrderStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Amount', value: dto.amount, type: 'currency' },
       { labelKey: 'Erp::WarrantyAmount', value: dto.warrantyAmount, type: 'currency' },
     ],

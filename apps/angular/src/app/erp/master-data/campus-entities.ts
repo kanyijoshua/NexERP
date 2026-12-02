@@ -220,7 +220,7 @@ export class CampusEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: `${dto.unitCode ?? ''} ${dto.lessonDate?.substring(0, 10) ?? ''}`.trim() }),
     newRecord: () => ({ lessonDate: today(), hours: 1 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicDocumentStatus.${AcademicDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfStudents', value: dto.noOfStudents, type: 'number' },
       { labelKey: 'Erp::NoPresent', value: dto.noPresent, type: 'number' },
     ],
@@ -379,7 +379,7 @@ export class CampusEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ allocationDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: HostelAllocationStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:HostelAllocationStatus.${HostelAllocationStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Charges', value: dto.charges, type: 'currency' },
       { labelKey: 'Erp::BillNo', value: dto.billNo },
     ],
@@ -467,7 +467,7 @@ export class CampusEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.patientName ?? undefined }),
     newRecord: () => ({ patientType: PatientType.Student, treatmentType: TreatmentType.Outpatient, visitDate: today(), lightDutyDays: 0, charge: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ClinicVisitStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ClinicVisitStatus.${ClinicVisitStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::OffDutyDays', value: dto.offDutyDays, type: 'number' },
       { labelKey: 'Erp::Charge', value: dto.charge, type: 'currency' },
     ],
@@ -587,7 +587,7 @@ export class CampusEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.customerName ?? undefined }),
     newRecord: () => ({ receivedDate: today(), express: false, discountPct: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: LaundryStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:LaundryStatus.${LaundryStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::TotalAmount', value: dto.totalAmount, type: 'currency' },
     ],
     actions: [
@@ -736,7 +736,7 @@ export class CampusEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: `${dto.courseCode ?? ''} ${dto.customerName ?? ''}`.trim() }),
     newRecord: () => ({ applicationType: ShortCourseApplicationType.Individual, applicationDate: today(), startDate: today(), feePerParticipant: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: ShortCourseApplicationStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:ShortCourseApplicationStatus.${ShortCourseApplicationStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfParticipants', value: dto.noOfParticipants, type: 'number' },
       { labelKey: 'Erp::BilledAmount', value: dto.billedAmount, type: 'currency' },
     ],

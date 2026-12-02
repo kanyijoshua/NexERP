@@ -17,21 +17,31 @@ public class CompanyAppService : ErpAppService, ICompanyAppService
     private readonly IRepository<Company, Guid> _companyRepository;
     private readonly CompanyCopyEngine _companyCopyEngine;
     private readonly CompanyResolver _companyResolver;
+    private readonly CompanyAccessManager _accessManager;
 
     public CompanyAppService(
         IRepository<Company, Guid> companyRepository,
         CompanyCopyEngine companyCopyEngine,
-        CompanyResolver companyResolver
+        CompanyResolver companyResolver,
+        CompanyAccessManager accessManager
     )
     {
         _companyRepository = companyRepository;
         _companyCopyEngine = companyCopyEngine;
         _companyResolver = companyResolver;
+        _accessManager = accessManager;
     }
 
     public async Task<ListResultDto<CompanyDto>> GetListAsync()
     {
         var companies = await _companyRepository.GetListAsync();
+
+        // Only the companies this user has been granted.
+        var accessible = await _accessManager.GetAccessibleCompanyIdsAsync();
+        if (accessible != null)
+        {
+            companies = companies.Where(c => accessible.Contains(c.Id)).ToList();
+        }
 
         return new ListResultDto<CompanyDto>(
             ObjectMapper.Map<List<Company>, List<CompanyDto>>(
@@ -61,6 +71,7 @@ public class CompanyAppService : ErpAppService, ICompanyAppService
         );
 
         await _companyRepository.InsertAsync(company, autoSave: true);
+        await _accessManager.GrantDefaultsAsync(company.Id);
         await _companyResolver.InvalidateAsync();
 
         return ObjectMapper.Map<Company, CompanyDto>(company);
@@ -74,6 +85,7 @@ public class CompanyAppService : ErpAppService, ICompanyAppService
             input.NewCompanyName,
             input.NewDisplayName.IsNullOrWhiteSpace() ? input.NewCompanyName : input.NewDisplayName
         );
+        await _accessManager.GrantDefaultsAsync(company.Id);
         await _companyResolver.InvalidateAsync();
 
         return ObjectMapper.Map<Company, CompanyDto>(company);

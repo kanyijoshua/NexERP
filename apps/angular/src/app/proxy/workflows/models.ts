@@ -65,6 +65,8 @@ export interface CreateUpdateWorkflowDto {
   code: string;
   description?: string;
   documentKind: ApprovalDocumentKind;
+  /** Required for a record workflow: the table whose records it approves. */
+  tableName?: string;
   minimumAmount: number;
   approverLimitType: ApproverLimitType;
   dueDays: number;
@@ -92,6 +94,7 @@ export interface WorkflowConditionFieldDto {
   label?: string;
   type: WorkflowConditionFieldType;
   options: string[];
+  enumType?: string;
 }
 
 export interface WorkflowTemplateDto {
@@ -122,6 +125,7 @@ export interface WorkflowDto extends EntityDto<string> {
   category?: string;
   enabled: boolean;
   documentKind: ApprovalDocumentKind;
+  tableName?: string;
   minimumAmount: number;
   approverLimitType: ApproverLimitType;
   dueDays: number;
@@ -149,4 +153,25 @@ export interface ApprovalRequestResultDto {
 export interface GetApprovalUserSetupListInput extends PagedAndSortedResultRequestDto {
   filter?: string;
   dynamicFilter?: string;
+}
+
+/** A table a record workflow can apply to. */
+export interface ApprovalTableDto {
+  name?: string;
+  displayName?: string;
+  area?: string;
+}
+
+export interface RecordApprovalInput {
+  tableName: string;
+  recordId: string;
+}
+
+export interface RecordApprovalDto {
+  tableName?: string;
+  recordId?: string;
+  hasWorkflow: boolean;
+  /** DocumentStatus: 0 open, 1 released (approved), 2 pending approval. Absent when never asked. */
+  status?: number;
+  entries: ApprovalEntryDto[];
 }

@@ -1,3 +1,4 @@
+import { LocalizationService } from '@abp/ng.core';
 import { TestBed } from '@angular/core/testing';
 import { ToasterService } from '@abp/ng.theme.shared';
 import { DataExportService, EntityFilterOperator, ExportFormat } from '@proxy/exporting';
@@ -68,11 +69,26 @@ describe('DataExportComponent', () => {
         { provide: DataExportService, useValue: service },
         { provide: CompanyService, useValue: { companyChanged$: of() } },
         { provide: ToasterService, useValue: jasmine.createSpyObj('ToasterService', ['success']) },
+        {
+          provide: LocalizationService,
+          // Like the real service: a key with no translation comes back without its resource name.
+          useValue: { instant: (key: string) => (key === 'Erp::Enum:ItemType.Inventory' ? 'Inventory Item' : key.replace('Erp::', '')) },
+        },
       ],
     });
 
     component = TestBed.inject(DataExportComponent);
     component.ngOnInit();
+  });
+
+  /** Enum values read as their translation, and as themselves when there is none. */
+  it('shows enum values translated', () => {
+    fields[2] = { ...fields[2], enumType: 'ItemType' } as (typeof fields)[number];
+    component.onEntityChange('Item');
+
+    expect(component.enumLabel('Type', 'Inventory')).toBe('Inventory Item');
+    expect(component.enumLabel('Type', 'Service')).toBe('Service');
+    expect(component.enumLabel('Name', 'Bicycle')).toBe('Bicycle');
   });
 
   /** Picking a table offers its standard columns. */

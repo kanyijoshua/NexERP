@@ -40,6 +40,7 @@ namespace ABPmicroservice.Erp.EntityFrameworkCore;
 public partial class ErpDbContext : AbpDbContext<ErpDbContext>
 {
     public DbSet<Company> Companies { get; set; }
+    public DbSet<CompanyAccess> CompanyAccesses { get; set; }
     public DbSet<CompanyInformation> CompanyInformations { get; set; }
 
     public DbSet<GLAccount> GLAccounts { get; set; }
@@ -126,6 +127,7 @@ public partial class ErpDbContext : AbpDbContext<ErpDbContext>
     public DbSet<ConfigLine> ConfigLines { get; set; }
 
     public DbSet<Workflow> Workflows { get; set; }
+    public DbSet<RecordApproval> RecordApprovals { get; set; }
     public DbSet<WorkflowStep> WorkflowSteps { get; set; }
     public DbSet<ApprovalEntry> ApprovalEntries { get; set; }
     public DbSet<ApprovalUserSetup> ApprovalUserSetups { get; set; }

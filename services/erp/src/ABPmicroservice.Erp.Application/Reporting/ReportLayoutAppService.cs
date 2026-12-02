@@ -278,16 +278,23 @@ public class ReportLayoutAppService : ErpAppService, IReportLayoutAppService
             ToDate = new DateTime(DateTime.Now.Year, 12, 31),
         };
 
+        // A category column too, so a layout that groups or tests values has something to show.
         result.Columns.Add(new ReportColumnDefinition("accountNo", "Account", ReportColumnKind.Text));
         result.Columns.Add(new ReportColumnDefinition("name", "Name", ReportColumnKind.Text));
+        result.Columns.Add(new ReportColumnDefinition("category", "Category", ReportColumnKind.Text));
         result.Columns.Add(new ReportColumnDefinition("debit", "Debit"));
         result.Columns.Add(new ReportColumnDefinition("credit", "Credit"));
+        result.Columns.Add(new ReportColumnDefinition("balance", "Balance"));
 
-        AddSampleRow(result, "1010", "Cash", 12500m, 0m, indentation: 1);
-        AddSampleRow(result, "1200", "Accounts Receivable", 4300m, 0m, indentation: 1);
-        AddSampleRow(result, "2100", "Accounts Payable", 0m, 6800m, indentation: 1);
+        AddSampleRow(result, "1010", "Cash", "Assets", 12500m, 0m, indentation: 1);
+        AddSampleRow(result, "1200", "Accounts Receivable", "Assets", 4300m, 0m, indentation: 1);
+        AddSampleRow(result, "1400", "Inventory", "Assets", 9200m, 0m, indentation: 1);
+        AddSampleRow(result, "2100", "Accounts Payable", "Liabilities", 0m, 6800m, indentation: 1);
+        AddSampleRow(result, "2310", "Sales VAT", "Liabilities", 0m, 2150m, indentation: 1);
+        AddSampleRow(result, "4000", "Sales Revenue", "Income", 0m, 21400m, indentation: 1);
+        AddSampleRow(result, "6100", "Travel and Expenses", "Expenses", 4350m, 0m, indentation: 1);
 
-        var total = AddSampleRow(result, string.Empty, "Total", 16800m, 6800m);
+        var total = AddSampleRow(result, string.Empty, "Total", null, 30350m, 30350m);
         total.Bold = true;
 
         return result;
@@ -297,6 +304,7 @@ public class ReportLayoutAppService : ErpAppService, IReportLayoutAppService
         ReportResult result,
         string accountNo,
         string name,
+        string category,
         decimal debit,
         decimal credit,
         int indentation = 0
@@ -305,8 +313,10 @@ public class ReportLayoutAppService : ErpAppService, IReportLayoutAppService
         var row = result.AddRow();
         row.Values["accountNo"] = accountNo;
         row.Values["name"] = name;
+        row.Values["category"] = category;
         row.Values["debit"] = debit;
         row.Values["credit"] = credit;
+        row.Values["balance"] = debit - credit;
         row.Indentation = indentation;
 
         return row;

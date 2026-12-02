@@ -14,6 +14,10 @@ public class WorkflowDto : EntityDto<Guid>
     public string Category { get; set; }
     public bool Enabled { get; set; }
     public ApprovalDocumentKind DocumentKind { get; set; }
+
+    /// <summary>For a record workflow, the table it applies to.</summary>
+    public string TableName { get; set; }
+
     public decimal MinimumAmount { get; set; }
     public ApproverLimitType ApproverLimitType { get; set; }
     public int DueDays { get; set; }
@@ -49,6 +53,9 @@ public class WorkflowConditionFieldDto
 
     /// <summary>The values of an option field.</summary>
     public List<string> Options { get; set; } = new();
+
+    /// <summary>The enum's type name for an option field, so a value reads as <c>Enum:&lt;Type&gt;.&lt;Value&gt;</c>.</summary>
+    public string EnumType { get; set; }
 }
 
 public class NewWorkflowFromTemplateDto
@@ -105,6 +112,10 @@ public class CreateUpdateWorkflowDto
     public string Description { get; set; }
 
     public ApprovalDocumentKind DocumentKind { get; set; }
+
+    /// <summary>Required for a record workflow: the table whose records it approves.</summary>
+    [StringLength(ErpDomainConsts.MaxEntityNameLength)]
+    public string TableName { get; set; }
 
     /// <summary>Only documents of at least this amount need approval. Zero means all.</summary>
     [Range(0, double.MaxValue)]
@@ -217,11 +228,54 @@ public interface IWorkflowAppService : IApplicationService
     /// </summary>
     Task<ListResultDto<WorkflowConditionFieldDto>> GetConditionFieldsAsync(ApprovalDocumentKind kind);
 
+    /// <summary>
+    /// Every table a workflow can apply to: all tables of the modules switched on. Routed as
+    /// GET /api/erp/workflow/approval-tables.
+    /// </summary>
+    Task<ListResultDto<ApprovalTableDto>> GetApprovalTablesAsync();
+
     /// <summary>A new, disabled workflow from a template. Routed as POST /api/erp/workflow/new-from-template.</summary>
     Task<WorkflowDto> NewFromTemplateAsync(NewWorkflowFromTemplateDto input);
 
     /// <summary>A disabled copy under a new code. Routed as POST /api/erp/workflow/{id}/copy.</summary>
     Task<WorkflowDto> CopyAsync(Guid id, CopyWorkflowDto input);
+}
+
+/// <summary>A table a record workflow can apply to.</summary>
+public class ApprovalTableDto
+{
+    public string Name { get; set; }
+
+    public string DisplayName { get; set; }
+
+    /// <summary>The module the table belongs to, to group the list by.</summary>
+    public string Area { get; set; }
+}
+
+/// <summary>One record of a table, for asking or withdrawing its approval.</summary>
+public class RecordApprovalInput
+{
+    [Required]
+    [StringLength(ErpDomainConsts.MaxEntityNameLength)]
+    public string TableName { get; set; }
+
+    public Guid RecordId { get; set; }
+}
+
+/// <summary>Where a record stands: whether its table needs approval and how far its request got.</summary>
+public class RecordApprovalDto
+{
+    public string TableName { get; set; }
+
+    public Guid RecordId { get; set; }
+
+    /// <summary>An enabled workflow applies to the table, so the record can be sent for approval.</summary>
+    public bool HasWorkflow { get; set; }
+
+    /// <summary>Null when approval was never asked for the record.</summary>
+    public Documents.DocumentStatus? Status { get; set; }
+
+    public List<ApprovalEntryDto> Entries { get; set; } = new();
 }
 
 /// <summary>What an approver does with requests: the "Requests to Approve" page.</summary>
@@ -298,3 +352,19 @@ public interface IApprovalUserSetupAppService
         CreateUpdateApprovalUserSetupDto,
         CreateUpdateApprovalUserSetupDto
     > { }
+
+/// <summary>
+/// Approval of the records of any table a record workflow applies to. Open to anyone who may read
+/// the table, the way sending a document for approval is open to anyone who may edit it.
+/// </summary>
+public interface IRecordApprovalAppService : IApplicationService
+{
+    /// <summary>Routed as GET /api/erp/record-approval?tableName=&amp;recordId=.</summary>
+    Task<RecordApprovalDto> GetAsync(string tableName, Guid recordId);
+
+    /// <summary>Routed as POST /api/erp/record-approval/send-request.</summary>
+    Task<RecordApprovalDto> SendRequestAsync(RecordApprovalInput input);
+
+    /// <summary>Routed as POST /api/erp/record-approval/cancel-request.</summary>
+    Task<RecordApprovalDto> CancelRequestAsync(RecordApprovalInput input);
+}

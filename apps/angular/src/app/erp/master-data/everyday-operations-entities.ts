@@ -324,7 +324,7 @@ export class EverydayOperationsEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: [dto.employeeName, dto.leaveTypeCode].filter(Boolean).join(' · ') || undefined }),
     newRecord: () => ({ applicationDate: today(), startDate: today(), daysApplied: 1 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: LeaveApplicationStatus[dto.leaveStatus] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:LeaveApplicationStatus.${LeaveApplicationStatus[dto.leaveStatus]}`, type: 'key' },
       { labelKey: 'Erp::DaysApplied', value: dto.daysApplied, type: 'number' },
       { labelKey: 'Erp::DaysApproved', value: dto.daysApproved, type: 'number' },
       { labelKey: 'Erp::BalanceBefore', value: dto.balanceBefore, type: 'number' },
@@ -680,7 +680,7 @@ export class EverydayOperationsEntities {
     toItem: dto => ({ id: dto.id, code: dto.documentNo ?? '', name: dto.recipientEmail ?? undefined }),
     newRecord: () => ({}),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: EmailDeliveryStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:EmailDeliveryStatus.${EmailDeliveryStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Attachments', value: dto.attachmentCount, type: 'number' },
     ],
   };

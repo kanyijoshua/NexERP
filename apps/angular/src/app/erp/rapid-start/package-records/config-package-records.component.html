@@ -151,7 +151,7 @@
                   >
                   <option value="">—</option>
                   @for (value of enumValuesOf(column.fieldName); track value) {
-                    <option [value]="value">{{ value }}</option>
+                    <option [value]="value">{{ enumLabel(column.fieldName, value) }}</option>
                   }
                 </select>
               } @else {

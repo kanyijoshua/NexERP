@@ -1,0 +1,91 @@
+<erp-page-toolbar
+  title="Erp::Menu:CompanyAccess"
+  breadcrumb="Erp::Menu:Setup"
+  icon="fas fa-building-lock"
+  [showSearch]="false"
+  [showCreate]="false"
+></erp-page-toolbar>
+
+<p class="text-muted small">{{ 'Erp::CompanyAccessHelp' | abpLocalization }}</p>
+
+<form class="row g-2 align-items-end mb-3" (ngSubmit)="grant()">
+  <div class="col-sm-6 col-lg-3">
+    <label class="form-label small mb-1" for="ca-company">{{ 'Erp::Company' | abpLocalization }}</label>
+    <select id="ca-company" class="form-select form-select-sm" name="newCompanyId" [(ngModel)]="newCompanyId">
+      <option [ngValue]="null">{{ 'Erp::AllCompanies' | abpLocalization }}</option>
+      @for (company of companies(); track company.id) {
+        <option [ngValue]="company.id">{{ company.name }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <label class="form-label small mb-1" for="ca-type">{{ 'Erp::PrincipalType' | abpLocalization }}</label>
+    <select id="ca-type" class="form-select form-select-sm" name="newPrincipalType" [(ngModel)]="newPrincipalType">
+      @for (option of principalTypes; track option.value) {
+        <option [ngValue]="option.value">{{ principalTypeLabel(option.value) }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <label class="form-label small mb-1" for="ca-name">{{ 'Erp::PrincipalName' | abpLocalization }}</label>
+    <input
+      id="ca-name"
+      class="form-control form-control-sm"
+      name="newPrincipalName"
+      maxlength="256"
+      autocomplete="off"
+      [attr.list]="newPrincipalType === 1 ? 'ca-roles' : null"
+      [(ngModel)]="newPrincipalName"
+    />
+    <datalist id="ca-roles">
+      @for (role of roleNames(); track role) {
+        <option [value]="role"></option>
+      }
+    </datalist>
+  </div>
+  <div class="col-sm-6 col-lg-2">
+    <button type="submit" class="btn btn-sm btn-primary" [disabled]="busy() || !newPrincipalName.trim()">
+      <i class="fas fa-plus me-1"></i>{{ 'Erp::GrantAccess' | abpLocalization }}
+    </button>
+  </div>
+</form>
+
+<div class="d-flex align-items-center gap-2 mb-2">
+  <label class="small text-muted mb-0" for="ca-filter">{{ 'Erp::Company' | abpLocalization }}</label>
+  <select
+    id="ca-filter"
+    class="form-select form-select-sm w-auto"
+    [ngModel]="companyFilter()"
+    (ngModelChange)="companyFilter.set($event)"
+  >
+    <option [ngValue]="null">{{ 'Erp::AllCompanies' | abpLocalization }}</option>
+    @for (company of companies(); track company.id) {
+      <option [ngValue]="company.id">{{ company.name }}</option>
+    }
+  </select>
+</div>
+
+<erp-table
+  tableId="company-access"
+  height="calc(100vh - 380px)"
+  [items]="visibleRows()"
+  [columns]="columns"
+  [clickableRows]="false"
+>
+  <ng-template erpTableCol="principalType" let-row="row">
+    <i class="fas me-1 text-muted" [class.fa-user]="row.principalType === 0" [class.fa-users]="row.principalType === 1"></i>
+    {{ principalTypeLabel(row.principalType) }}
+  </ng-template>
+  <ng-template erpTableActions let-row="row">
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-danger erp-action-btn"
+      [disabled]="busy()"
+      [title]="'Erp::RevokeAccess' | abpLocalization"
+      [attr.aria-label]="('Erp::RevokeAccess' | abpLocalization) + ': ' + row.principalName + ', ' + row.companyName"
+      (click)="revoke(row)"
+    >
+      <i class="fas fa-trash"></i>
+    </button>
+  </ng-template>
+</erp-table>

@@ -85,6 +85,12 @@ public interface IConfigWorksheetAppService : IApplicationService
 {
     Task<ListResultDto<ConfigLineDto>> GetListAsync();
 
+    /// <summary>
+    /// Every table a worksheet line can name: all tables of the modules switched on in this company
+    /// that the caller may read, importable or not. Routed as GET /api/erp/config-worksheet/table-catalog.
+    /// </summary>
+    Task<ListResultDto<ConfigTableInfoDto>> GetTableCatalogAsync();
+
     Task<ConfigLineDto> CreateAsync(CreateConfigLineDto input);
 
     Task<ConfigLineDto> UpdateAsync(Guid id, UpdateConfigLineDto input);

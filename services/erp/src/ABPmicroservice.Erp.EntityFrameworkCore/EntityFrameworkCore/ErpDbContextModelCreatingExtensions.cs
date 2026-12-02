@@ -699,7 +699,17 @@ public static class ErpDbContextModelCreatingExtensions
             b.HasCompanyUniqueIndex("Code");
             b.Property(x => x.WorkflowUserGroupCode).HasMaxLength(ErpDomainConsts.MaxCodeLength);
             b.Property(x => x.SpecificApproverUserName).HasMaxLength(ErpDomainConsts.MaxUserNameLength);
+            b.Property(x => x.TableName).HasMaxLength(ErpDomainConsts.MaxEntityNameLength);
             b.HasMany(x => x.Steps).WithOne().HasForeignKey(x => x.WorkflowId).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<RecordApproval>(b =>
+        {
+            b.ToTable(ErpDbProperties.DbTablePrefix + "RecordApprovals", ErpDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.TableName).IsRequired().HasMaxLength(ErpDomainConsts.MaxEntityNameLength);
+            b.Property(x => x.No).HasMaxLength(ErpDomainConsts.MaxNoLength * 4);
+            b.HasIndex(x => new { x.CompanyId, x.TableName, x.RecordId }).IsUnique();
         });
 
         builder.Entity<WorkflowStep>(b =>
@@ -782,6 +792,15 @@ public static class ErpDbContextModelCreatingExtensions
             b.ConfigureByConvention();
             b.Property(x => x.ProfileId).IsRequired().HasMaxLength(ErpDomainConsts.MaxProfileIdLength);
             b.HasIndex(x => new { x.TenantId, x.UserId });
+        });
+
+        builder.Entity<CompanyAccess>(b =>
+        {
+            b.ToTable(ErpDbProperties.DbTablePrefix + "CompanyAccesses", ErpDbProperties.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.PrincipalName).IsRequired().HasMaxLength(ErpDomainConsts.MaxUserNameLength);
+            b.HasIndex(x => new { x.TenantId, x.CompanyId, x.PrincipalType, x.PrincipalName }).IsUnique();
+            b.HasOne<Company>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<ProfileRoleAssignment>(b =>

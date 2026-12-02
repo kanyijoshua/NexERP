@@ -228,7 +228,7 @@ export class PensionPayrollEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: `${dto.schemeCode ?? ''} ${dto.payPeriod?.substring(0, 7) ?? ''}`.trim() }),
     newRecord: () => ({ payPeriod: today(), postingDate: today(), taxRatePct: 0, taxFreeAmount: 0, personalRelief: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: PensionDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:PensionDocumentStatus.${PensionDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfPensioners', value: dto.noOfPensioners, type: 'number' },
       { labelKey: 'Erp::TotalGross', value: dto.totalGross, type: 'currency' },
       { labelKey: 'Erp::TotalTax', value: dto.totalTax, type: 'currency' },
@@ -415,7 +415,7 @@ export class PensionPayrollEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.memberName ?? undefined }),
     newRecord: () => ({ calculationDate: today(), finalPensionableSalary: 0, commutationPct: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: BenefitCalculationStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:BenefitCalculationStatus.${BenefitCalculationStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::MonthlyPension', value: dto.monthlyPension, type: 'currency' },
       { labelKey: 'Erp::LumpSum', value: dto.lumpSum, type: 'currency' },
     ],

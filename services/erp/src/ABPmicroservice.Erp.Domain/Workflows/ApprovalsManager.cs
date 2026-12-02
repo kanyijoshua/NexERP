@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using ABPmicroservice.Erp.CashManagement;
 using ABPmicroservice.Erp.Chatter;
 using ABPmicroservice.Erp.Documents;
+using ABPmicroservice.Erp.Exporting;
 using ABPmicroservice.Erp.Procurement;
 using ABPmicroservice.Erp.Purchasing;
 using ABPmicroservice.Erp.Sales;
@@ -66,6 +67,13 @@ public class ApprovalsManager : DomainService
         var workflows = await _workflowRepository.GetListAsync(w => w.Enabled && w.DocumentKind == kind, includeDetails: true);
 
         var matching = workflows.Where(w => w.MinimumAmount <= amount);
+
+        // A record workflow guards one table only.
+        if (kind == ApprovalDocumentKind.Record)
+        {
+            var table = (document as RecordApproval)?.TableName;
+            matching = matching.Where(w => string.Equals(w.TableName, table, StringComparison.OrdinalIgnoreCase));
+        }
 
         if (document != null)
         {
@@ -283,6 +291,104 @@ public class ApprovalsManager : DomainService
         return true;
     }
 
+    private IRepository<RecordApproval, Guid> RecordApprovals => LazyServiceProvider.LazyGetRequiredService<IRepository<RecordApproval, Guid>>();
+
+    /// <summary>Whether an enabled workflow guards the records of this table.</summary>
+    public async Task<bool> HasRecordWorkflowAsync(string tableName)
+    {
+        return await _workflowRepository.AnyAsync(w => w.Enabled && w.DocumentKind == ApprovalDocumentKind.Record && w.TableName == tableName);
+    }
+
+    /// <summary>The approval state of a record, or null when approval was never asked for it.</summary>
+    public async Task<RecordApproval> FindRecordApprovalAsync(string tableName, Guid recordId)
+    {
+        return await RecordApprovals.FirstOrDefaultAsync(a => a.TableName == tableName && a.RecordId == recordId);
+    }
+
+    /// <summary>
+    /// Asks for approval of one record of a table, through the workflow that applies to that table.
+    /// The record's number and amount are read from the record itself, never taken from the caller.
+    /// An approved record can be sent again, which starts a new round.
+    /// </summary>
+    public async Task<ApprovalRequestResult> SendRecordApprovalRequestAsync(string tableName, Guid recordId, Guid senderUserId)
+    {
+        var definition = LazyServiceProvider.LazyGetRequiredService<ErpEntityRegistry>().Find(tableName)
+            ?? throw new BusinessException(ErpErrorCodes.Exporting.UnknownEntity).WithData("entityName", tableName ?? string.Empty);
+
+        var (no, amount) = await ReadRecordAsync(definition, recordId);
+
+        var approval = await FindRecordApprovalAsync(definition.Name, recordId);
+        if (approval == null)
+        {
+            approval = new RecordApproval(GuidGenerator.Create(), definition.Name, recordId);
+            approval.Describe(no, amount);
+            await RecordApprovals.InsertAsync(approval, autoSave: true);
+        }
+        else
+        {
+            if (approval.Status == DocumentStatus.Released)
+            {
+                approval.Reopen();
+            }
+
+            approval.Describe(no, amount);
+            await RecordApprovals.UpdateAsync(approval, autoSave: true);
+        }
+
+        return await SendApprovalRequestAsync(ApprovalDocumentKind.Record, approval.Id, senderUserId);
+    }
+
+    public async Task CancelRecordApprovalRequestAsync(string tableName, Guid recordId, Guid userId)
+    {
+        var name = LazyServiceProvider.LazyGetRequiredService<ErpEntityRegistry>().Find(tableName)?.Name ?? tableName;
+        var approval = await FindRecordApprovalAsync(name, recordId)
+            ?? throw new BusinessException(ErpErrorCodes.Approvals.NothingToCancel).WithData("documentNo", recordId.ToString());
+
+        await CancelApprovalRequestAsync(ApprovalDocumentKind.Record, approval.Id, userId);
+    }
+
+    /// <summary>The record's number (No, Code or Name) and its amount field, if it has one.</summary>
+    private async Task<(string No, decimal Amount)> ReadRecordAsync(ErpEntityDefinition definition, Guid recordId)
+    {
+        var noField = new[] { "No", "Code", "Name", "Description" }.Select(definition.FindField).FirstOrDefault(f => f != null);
+        var amountField = new[] { "Amount", "AmountLcy", "TotalAmount", "UnitPrice" }.Select(definition.FindField).FirstOrDefault(f => f != null);
+
+        var fields = new List<string> { "Id" };
+        if (noField != null)
+        {
+            fields.Add(noField.Name);
+        }
+
+        if (amountField != null)
+        {
+            fields.Add(amountField.Name);
+        }
+
+        var result = await LazyServiceProvider.LazyGetRequiredService<IEntityQueryExecutor>().QueryAsync(new EntityQueryRequest
+        {
+            EntityName = definition.Name,
+            Fields = fields,
+            Filters = [new EntityFilter { Field = "Id", Operator = EntityFilterOperator.Equals, Value = recordId.ToString() }],
+            MaxResultCount = 1,
+        });
+
+        var row = result.Items.FirstOrDefault()
+            ?? throw new BusinessException(ErpErrorCodes.Approvals.RecordNotFound).WithData("tableName", definition.Name);
+
+        var no = noField == null ? null : Convert.ToString(row.GetValueOrDefault(noField.Name), System.Globalization.CultureInfo.InvariantCulture);
+        var amount = amountField == null ? 0m : AmountOf(row.GetValueOrDefault(amountField.Name));
+        return (no, amount);
+    }
+
+    private static decimal AmountOf(object value) => value switch
+    {
+        decimal d => d,
+        int i => i,
+        long l => l,
+        double db => (decimal)db,
+        _ => 0m,
+    };
+
     /// <summary>Withdraws a request. Only its sender or an approval administrator may do so.</summary>
     public async Task CancelApprovalRequestAsync(ApprovalDocumentKind kind, Guid documentId, Guid userId)
     {
@@ -494,6 +600,7 @@ public class ApprovalsManager : DomainService
             ApprovalDocumentKind.PurchaseRequisition => await LazyServiceProvider.LazyGetRequiredService<IRepository<PurchaseRequisition, Guid>>().GetAsync(documentId),
             ApprovalDocumentKind.Tender => await LazyServiceProvider.LazyGetRequiredService<IRepository<TenderHeader, Guid>>().GetAsync(documentId),
             ApprovalDocumentKind.LeaveApplication => await LazyServiceProvider.LazyGetRequiredService<IRepository<HumanResources.LeaveApplication, Guid>>().GetAsync(documentId),
+            ApprovalDocumentKind.Record => await RecordApprovals.GetAsync(documentId),
             _ => await _purchaseHeaderRepository.GetAsync(documentId),
         };
     }
@@ -522,6 +629,10 @@ public class ApprovalsManager : DomainService
                 await LazyServiceProvider.LazyGetRequiredService<IRepository<HumanResources.LeaveApplication, Guid>>().UpdateAsync((HumanResources.LeaveApplication)document);
                 break;
 
+            case ApprovalDocumentKind.Record:
+                await RecordApprovals.UpdateAsync((RecordApproval)document);
+                break;
+
             default:
                 await _purchaseHeaderRepository.UpdateAsync((PurchaseHeader)document);
                 break;
@@ -531,9 +642,12 @@ public class ApprovalsManager : DomainService
     // Shown in the document's chatter, so the approval history reads alongside the notes.
     private async Task LogAsync(ApprovalDocumentKind kind, IApprovalDocument document, string description)
     {
+        // A record's history goes on the record itself, so it reads in that record's chatter.
+        var record = document as RecordApproval;
+
         await _activityRepository.InsertAsync(new ActivityStreamEntry(
             GuidGenerator.Create(),
-            kind switch
+            record != null ? record.TableName : kind switch
             {
                 ApprovalDocumentKind.SalesDocument => nameof(SalesHeader),
                 ApprovalDocumentKind.PaymentVoucher => nameof(PaymentVoucherHeader),
@@ -542,7 +656,7 @@ public class ApprovalsManager : DomainService
                 ApprovalDocumentKind.LeaveApplication => nameof(HumanResources.LeaveApplication),
                 _ => nameof(PurchaseHeader),
             },
-            document.Id,
+            record?.RecordId ?? document.Id,
             document.No,
             nameof(IApprovalDocument.Status),
             null,

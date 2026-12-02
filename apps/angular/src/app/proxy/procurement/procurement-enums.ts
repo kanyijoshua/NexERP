@@ -6,10 +6,10 @@ export enum ProcurementType {
 }
 
 export const procurementTypeOptions = [
-  { value: ProcurementType.Goods, key: 'Erp::ProcurementType:Goods' },
-  { value: ProcurementType.Works, key: 'Erp::ProcurementType:Works' },
-  { value: ProcurementType.Services, key: 'Erp::ProcurementType:Services' },
-  { value: ProcurementType.Consulting, key: 'Erp::ProcurementType:Consulting' },
+  { value: ProcurementType.Goods, key: 'Goods' },
+  { value: ProcurementType.Works, key: 'Works' },
+  { value: ProcurementType.Services, key: 'Services' },
+  { value: ProcurementType.Consulting, key: 'Consulting' },
 ];
 
 export enum ProcurementMethod {
@@ -22,12 +22,12 @@ export enum ProcurementMethod {
 }
 
 export const procurementMethodOptions = [
-  { value: ProcurementMethod.OpenTender, key: 'Erp::ProcurementMethod:OpenTender' },
-  { value: ProcurementMethod.RestrictedTender, key: 'Erp::ProcurementMethod:RestrictedTender' },
-  { value: ProcurementMethod.DirectProcurement, key: 'Erp::ProcurementMethod:DirectProcurement' },
-  { value: ProcurementMethod.RequestForQuotations, key: 'Erp::ProcurementMethod:RequestForQuotations' },
-  { value: ProcurementMethod.LowValueProcurement, key: 'Erp::ProcurementMethod:LowValueProcurement' },
-  { value: ProcurementMethod.FrameworkAgreement, key: 'Erp::ProcurementMethod:FrameworkAgreement' },
+  { value: ProcurementMethod.OpenTender, key: 'OpenTender' },
+  { value: ProcurementMethod.RestrictedTender, key: 'RestrictedTender' },
+  { value: ProcurementMethod.DirectProcurement, key: 'DirectProcurement' },
+  { value: ProcurementMethod.RequestForQuotations, key: 'RequestForQuotations' },
+  { value: ProcurementMethod.LowValueProcurement, key: 'LowValueProcurement' },
+  { value: ProcurementMethod.FrameworkAgreement, key: 'FrameworkAgreement' },
 ];
 
 export enum ProcurementPlanStatus {
@@ -45,10 +45,10 @@ export enum RequisitionType {
 }
 
 export const requisitionTypeOptions = [
-  { value: RequisitionType.InternalRequest, key: 'Erp::RequisitionType:InternalRequest' },
-  { value: RequisitionType.ProjectRequisition, key: 'Erp::RequisitionType:ProjectRequisition' },
-  { value: RequisitionType.ServiceOrder, key: 'Erp::RequisitionType:ServiceOrder' },
-  { value: RequisitionType.DirectPurchase, key: 'Erp::RequisitionType:DirectPurchase' },
+  { value: RequisitionType.InternalRequest, key: 'InternalRequest' },
+  { value: RequisitionType.ProjectRequisition, key: 'ProjectRequisition' },
+  { value: RequisitionType.ServiceOrder, key: 'ServiceOrder' },
+  { value: RequisitionType.DirectPurchase, key: 'DirectPurchase' },
 ];
 
 export enum RequisitionStatus {
@@ -68,10 +68,10 @@ export enum TenderType {
 }
 
 export const tenderTypeOptions = [
-  { value: TenderType.Open, key: 'Erp::TenderType:Open' },
-  { value: TenderType.Restricted, key: 'Erp::TenderType:Restricted' },
-  { value: TenderType.Rfq, key: 'Erp::TenderType:Rfq' },
-  { value: TenderType.Eoi, key: 'Erp::TenderType:Eoi' },
+  { value: TenderType.Open, key: 'Open' },
+  { value: TenderType.Restricted, key: 'Restricted' },
+  { value: TenderType.Rfq, key: 'Rfq' },
+  { value: TenderType.Eoi, key: 'Eoi' },
 ];
 
 export enum TenderStatus {

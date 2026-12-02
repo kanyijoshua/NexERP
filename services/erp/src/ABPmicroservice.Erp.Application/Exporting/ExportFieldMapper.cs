@@ -20,6 +20,7 @@ internal static class ExportFieldMapper
             DisplayName = field.DisplayName,
             DataType = DataTypeOf(field.ClrType),
             EnumValues = field.ClrType.IsEnum ? Enum.GetNames(field.ClrType).ToList() : null,
+            EnumType = field.ClrType.IsEnum ? field.ClrType.Name : null,
             IncludedByDefault = defaults.Any(f => f.Name == field.Name),
         };
     }

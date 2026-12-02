@@ -37,6 +37,9 @@
             @case ('boolean') {
               <strong>{{ (fact.value ? 'Erp::Yes' : 'Erp::No_Answer') | abpLocalization }}</strong>
             }
+            @case ('key') {
+              <strong>{{ fact.value ? ($any(fact.value) | abpLocalization) : '' }}</strong>
+            }
             @default {
               <strong>{{ fact.value }}</strong>
             }

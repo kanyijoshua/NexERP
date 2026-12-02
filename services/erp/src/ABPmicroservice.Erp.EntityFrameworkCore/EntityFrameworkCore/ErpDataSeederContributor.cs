@@ -11,6 +11,7 @@ using ABPmicroservice.Erp.Purchasing;
 using ABPmicroservice.Erp.Reporting;
 using ABPmicroservice.Erp.Sales;
 using ABPmicroservice.Erp.Workflows;
+using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp.Data;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.Domain.Repositories;
@@ -155,6 +156,8 @@ public partial class ErpDataSeederContributor : IDataSeedContributor, ITransient
             var companies = (await _companyRepository.GetListAsync()).OrderBy(c => c.CreationTime).ToList();
             var defaultCompany = companies.FirstOrDefault(c => c.IsDefault) ?? companies.First();
 
+            await SeedCompanyAccessAsync(companies, context?.TenantId);
+
             foreach (var company in companies)
             {
                 using (_currentCompany.Change(company.Id, company.Name))
@@ -181,10 +184,13 @@ public partial class ErpDataSeederContributor : IDataSeedContributor, ITransient
                     await SeedManufacturingAsync();
                     await SeedServiceManagementAsync();
                     await SeedEverydayOperationsAsync();
+                    // After the base tables: fixed asset subclasses point at the seeded classes.
+                    await SeedReferenceDataAsync();
 
                     if (company.Id == defaultCompany.Id)
                     {
                         await SeedSampleMasterDataAsync();
+                        await SeedDemoMasterDataAsync();
                     }
 
                     // Flush while this company is still ambient; CompanyId is stamped on save.
@@ -194,6 +200,42 @@ public partial class ErpDataSeederContributor : IDataSeedContributor, ITransient
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// The seeded administrator (user and role) may open every company. Only a company nobody has
+    /// access to yet gets these rows, so access an administrator later revokes stays revoked.
+    /// </summary>
+    private async Task SeedCompanyAccessAsync(System.Collections.Generic.IEnumerable<Company> companies, Guid? tenantId)
+    {
+        var accessRepository = Repo<CompanyAccess>();
+        var added = false;
+
+        foreach (var company in companies)
+        {
+            if (await accessRepository.AnyAsync(a => a.CompanyId == company.Id))
+            {
+                continue;
+            }
+
+            await accessRepository.InsertAsync(
+                new CompanyAccess(NewId(), tenantId, company.Id, CompanyAccessPrincipalType.User, CompanyAccessManager.AdministratorName)
+            );
+            await accessRepository.InsertAsync(
+                new CompanyAccess(NewId(), tenantId, company.Id, CompanyAccessPrincipalType.Role, CompanyAccessManager.AdministratorName)
+            );
+            added = true;
+        }
+
+        if (added)
+        {
+            if (_unitOfWorkManager.Current != null)
+            {
+                await _unitOfWorkManager.Current.SaveChangesAsync();
+            }
+
+            await _serviceProvider.GetRequiredService<CompanyAccessManager>().InvalidateAsync();
         }
     }
 

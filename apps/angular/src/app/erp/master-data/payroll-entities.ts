@@ -226,7 +226,7 @@ export class PayrollEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.payPeriod?.substring(0, 7) }),
     newRecord: () => ({ payPeriod: firstOfMonth(), postingDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: PayrollRunStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:PayrollRunStatus.${PayrollRunStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfEmployees', value: dto.noOfEmployees, type: 'number' },
       { labelKey: 'Erp::TotalGross', value: dto.totalGross, type: 'currency' },
       { labelKey: 'Erp::TotalNet', value: dto.totalNet, type: 'currency' },

@@ -145,7 +145,7 @@ export class PaymentVoucherEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.payee ?? undefined }),
     newRecord: () => ({ documentDate: today(), postingDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: DocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:DocumentStatus.${DocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::TotalAmount', value: dto.totalAmount, type: 'currency' },
       { labelKey: 'Erp::Deductions', value: dto.totalAmount - dto.totalNetAmount, type: 'currency' },
       { labelKey: 'Erp::TotalNetAmount', value: dto.totalNetAmount, type: 'currency' },

@@ -172,7 +172,7 @@
             >
             <option value="">—</option>
             @for (area of catalogAreas; track area) {
-              <optgroup [label]="area.area">
+              <optgroup [label]="area.label">
                 @for (table of area.tables; track table) {
                   <option [value]="table.entityName">{{ table.displayName }}</option>
                 }

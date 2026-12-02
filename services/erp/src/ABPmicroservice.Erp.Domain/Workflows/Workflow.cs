@@ -22,6 +22,9 @@ public class Workflow : CompanyAggregateRoot
     /// <summary>The kind of document this workflow guards.</summary>
     public ApprovalDocumentKind DocumentKind { get; private set; }
 
+    /// <summary>For <see cref="ApprovalDocumentKind.Record"/>, the table whose records it guards (its registered name).</summary>
+    public string TableName { get; private set; }
+
     /// <summary>Event condition: only documents of at least this amount need approval. Zero means all.</summary>
     public decimal MinimumAmount { get; private set; }
 
@@ -88,11 +91,34 @@ public class Workflow : CompanyAggregateRoot
             ApprovalDocumentKind.PaymentVoucher => "FINANCE",
             ApprovalDocumentKind.PurchaseRequisition or ApprovalDocumentKind.Tender => "PROCUREMENT",
             ApprovalDocumentKind.LeaveApplication => "HR",
+            ApprovalDocumentKind.Record => "RECORD",
             _ => "PURCH",
         };
+
+        if (documentKind != ApprovalDocumentKind.Record)
+        {
+            TableName = null;
+        }
         MinimumAmount = Check.Range(minimumAmount, nameof(minimumAmount), 0m, decimal.MaxValue);
         ApproverLimitType = approverLimitType;
         DueDays = Check.Range(dueDays, nameof(dueDays), 0, 3650);
+    }
+
+    /// <summary>The table a record workflow guards. Required for, and only kept on, a record workflow.</summary>
+    public void SetTable(string tableName)
+    {
+        if (DocumentKind != ApprovalDocumentKind.Record)
+        {
+            TableName = null;
+            return;
+        }
+
+        if (tableName.IsNullOrWhiteSpace())
+        {
+            throw new BusinessException(ErpErrorCodes.Approvals.WorkflowTableRequired);
+        }
+
+        TableName = Check.Length(tableName.Trim(), nameof(tableName), ErpDomainConsts.MaxEntityNameLength);
     }
 
     /// <summary>
@@ -150,6 +176,7 @@ public class Workflow : CompanyAggregateRoot
     {
         var copy = new Workflow(id, code, description.IsNullOrWhiteSpace() ? Description : description,
             DocumentKind, MinimumAmount, ApproverLimitType, DueDays);
+        copy.SetTable(TableName);
         copy.SetApprovers(ApproverType, WorkflowUserGroupCode, SpecificApproverUserId, SpecificApproverUserName);
         copy.SetDelegateAfterDays(DelegateAfterDays);
         copy.SetSteps(Steps.OrderBy(s => s.SequenceNo).Select(s => (s.EventName, s.ConditionRule, s.ResponseAction)), newId);
@@ -195,6 +222,7 @@ public class Workflow : CompanyAggregateRoot
             ApprovalDocumentKind.PurchaseRequisition => "purchase requisition",
             ApprovalDocumentKind.Tender => "tender",
             ApprovalDocumentKind.LeaveApplication => "leave application",
+            ApprovalDocumentKind.Record => "record",
             _ => "purchase document",
         };
 
@@ -393,6 +421,13 @@ public class ApprovalUserSetup : CompanyEntity
     /// </summary>
     public bool CanApprove(ApprovalDocumentKind kind, decimal amount)
     {
+        // A record usually carries no amount, so a zero limit would let everyone sign off their own
+        // records: only unlimited approvers, or an amount within the purchase limit, qualify.
+        if (kind == ApprovalDocumentKind.Record)
+        {
+            return UnlimitedPurchaseApproval || UnlimitedSalesApproval || (amount > 0m && amount <= PurchaseAmountApprovalLimit);
+        }
+
         return kind == ApprovalDocumentKind.SalesDocument
             ? UnlimitedSalesApproval || amount <= SalesAmountApprovalLimit
             : UnlimitedPurchaseApproval || amount <= PurchaseAmountApprovalLimit;

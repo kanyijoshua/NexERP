@@ -184,6 +184,7 @@ public partial class ErpPermissionDefinitionProvider : PermissionDefinitionProvi
         companies.AddChild(ErpPermissions.Companies.Update, L("Permission:Erp:Companies:Update"));
         companies.AddChild(ErpPermissions.Companies.Delete, L("Permission:Erp:Companies:Delete"));
         companies.AddChild(ErpPermissions.Companies.Copy, L("Permission:Erp:Companies:Copy"));
+        companies.AddChild(ErpPermissions.Companies.ManageAccess, L("Permission:Erp:Companies:ManageAccess"));
 
         var kanban = erpGroup.AddPermission(ErpPermissions.Kanban.Default, L("Permission:Erp:Kanban"));
         kanban.AddChild(ErpPermissions.Kanban.Manage, L("Permission:Erp:Kanban:Manage"));

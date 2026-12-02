@@ -1,4 +1,5 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { LocalizationService } from '@abp/ng.core';
+import { Component, Input, OnChanges, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
 import { LookupItem } from '../models';
 import { RecordEntity, RecordField, RecordSection } from './record-entity';
@@ -24,6 +25,7 @@ export class RecordFormComponent implements OnChanges {
   /** Prefix of the element ids, so two forms on one page do not clash. */
   @Input() idPrefix = 'rec';
 
+  private readonly localization = inject(LocalizationService);
   private readonly collapsed = new Map<string, boolean>();
   private _sections: RecordSection[] = [];
   private _fieldsMap = new Map<string, RecordField[]>();
@@ -92,7 +94,8 @@ export class RecordFormComponent implements OnChanges {
       return '';
     }
     if (field.type === 'select') {
-      return field.options?.find(o => o.value === value)?.label ?? String(value);
+      const label = field.options?.find(o => o.value === value)?.label;
+      return label ? this.localization.instant(label) : String(value);
     }
     if (field.type === 'lookup' && field.lookupDisplayField) {
       return this.displayTextOf(field) ?? '';

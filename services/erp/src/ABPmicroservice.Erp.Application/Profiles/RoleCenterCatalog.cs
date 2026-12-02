@@ -288,6 +288,7 @@ public static class RoleCenterCatalog
     private static readonly RoleCenterLink Theme = new("Menu:Theme", "/erp/setup/theme", ErpModuleRegistry.Core, ErpPermissions.Theme.Default);
     private static readonly RoleCenterLink NoSeries = new("Menu:NoSeries", "/erp/setup/no-series", ErpModuleRegistry.Core, ErpPermissions.NoSeries.Default);
     private static readonly RoleCenterLink Profiles = new("Menu:Profiles", "/erp/setup/profiles", ErpModuleRegistry.Core, ErpPermissions.Profiles.Default);
+    private static readonly RoleCenterLink CompanyAccess = new("Menu:CompanyAccess", "/erp/setup/company-access", ErpModuleRegistry.Core, ErpPermissions.Companies.ManageAccess);
     private static readonly RoleCenterLink UserSetups = new("Menu:UserSetups", "/erp/user-setups", ErpModuleRegistry.Finance, ErpPermissions.UserSetup.Default);
     private static readonly RoleCenterLink JobQueue = new("Menu:JobQueue", "/erp/setup/job-queue", ErpModuleRegistry.Core, ErpPermissions.JobQueue.Default);
     private static readonly RoleCenterLink WebServices = new("Menu:WebServices", "/erp/setup/web-services", ErpModuleRegistry.Integration, ErpPermissions.WebServices.Default, ErpPermissions.DataExport.Default);
@@ -297,6 +298,33 @@ public static class RoleCenterCatalog
     private static readonly RoleCenterLink ConfigWorksheet = new("Menu:ConfigWorksheet", "/erp/rapid-start/worksheet", ErpModuleRegistry.RapidStart, ErpPermissions.RapidStart.Default);
     private static readonly RoleCenterLink ConfigTemplates = new("Menu:ConfigTemplates", "/erp/rapid-start/templates", ErpModuleRegistry.RapidStart, ErpPermissions.RapidStart.Default);
     private static readonly RoleCenterLink ImportData = new("Menu:ImportData", "/erp/rapid-start/import", ErpModuleRegistry.RapidStart, ErpPermissions.RapidStart.Apply);
+
+    // Warehouse management
+    private static readonly RoleCenterLink Bins = new("Menu:Bins", "/erp/bins", ErpModuleRegistry.Inventory, ErpPermissions.Warehouse.Default);
+    private static readonly RoleCenterLink BinContents = new("Menu:BinContents", "/erp/bin-contents", ErpModuleRegistry.Inventory, ErpPermissions.Warehouse.Default);
+    private static readonly RoleCenterLink WarehouseActivities = new("Menu:WarehouseActivities", "/erp/warehouse-activities", ErpModuleRegistry.Inventory, ErpPermissions.Warehouse.Default);
+    private static readonly RoleCenterLink WarehouseEntries = new("Menu:WarehouseEntries", "/erp/warehouse-entries", ErpModuleRegistry.Inventory, ErpPermissions.Warehouse.Default);
+    private static readonly RoleCenterLink ReservationEntries = new("Menu:ReservationEntries", "/erp/reservation-entries", ErpModuleRegistry.Inventory, ErpPermissions.Reservations.Default);
+    private static readonly RoleCenterLink PhysInvtOrders = new("Menu:PhysInvtOrders", "/erp/phys-invt-orders", ErpModuleRegistry.Inventory, ErpPermissions.PhysInventory.Default);
+    private static readonly RoleCenterLink AssemblyBoms = new("Menu:AssemblyBoms", "/erp/assembly-boms", ErpModuleRegistry.Inventory, ErpPermissions.Assembly.Default);
+    private static readonly RoleCenterLink AssemblyOrders = new("Menu:AssemblyOrders", "/erp/assembly-orders", ErpModuleRegistry.Inventory, ErpPermissions.Assembly.Default);
+
+    // People and operations apps
+    private static readonly RoleCenterLink LeaveApplications = new("Menu:LeaveApplications", "/erp/leave-applications", ErpModuleRegistry.HumanResources, ErpPermissions.LeaveManagement.Default);
+    private static readonly RoleCenterLink LeaveLedgerEntries = new("Menu:LeaveLedgerEntries", "/erp/leave-ledger-entries", ErpModuleRegistry.HumanResources, ErpPermissions.LeaveManagement.Default);
+    private static readonly RoleCenterLink JobVacancies = new("Menu:JobVacancies", "/erp/job-vacancies", ErpModuleRegistry.HumanResources, ErpPermissions.Recruitment.Default);
+    private static readonly RoleCenterLink JobApplicants = new("Menu:JobApplicants", "/erp/job-applicants", ErpModuleRegistry.HumanResources, ErpPermissions.Recruitment.Default);
+    private static readonly RoleCenterLink Appraisals = new("Menu:Appraisals", "/erp/appraisals", ErpModuleRegistry.HumanResources, ErpPermissions.Appraisals.Default);
+    private static readonly RoleCenterLink CustomerSubscriptions = new("Menu:CustomerSubscriptions", "/erp/customer-subscriptions", ErpModuleRegistry.Subscriptions, ErpPermissions.Subscriptions.Default);
+    private static readonly RoleCenterLink PosSessions = new("Menu:PosSessions", "/erp/pos-sessions", ErpModuleRegistry.PointOfSale, ErpPermissions.PointOfSale.Default);
+    private static readonly RoleCenterLink PosOrders = new("Menu:PosOrders", "/erp/pos-orders", ErpModuleRegistry.PointOfSale, ErpPermissions.PointOfSale.Default);
+    private static readonly RoleCenterLink MaintenanceEquipment = new("Menu:MaintenanceEquipment", "/erp/maintenance-equipment", ErpModuleRegistry.Maintenance, ErpPermissions.Maintenance.Default);
+    private static readonly RoleCenterLink MaintenanceRequests = new("Menu:MaintenanceRequests", "/erp/maintenance-requests", ErpModuleRegistry.Maintenance, ErpPermissions.Maintenance.Default);
+    private static readonly RoleCenterLink QualityChecks = new("Menu:QualityChecks", "/erp/quality-checks", ErpModuleRegistry.Quality, ErpPermissions.Quality.Default);
+    private static readonly RoleCenterLink Vehicles = new("Menu:Vehicles", "/erp/vehicles", ErpModuleRegistry.Fleet, ErpPermissions.Fleet.Default);
+    private static readonly RoleCenterLink VehicleLogEntries = new("Menu:VehicleLogEntries", "/erp/vehicle-log-entries", ErpModuleRegistry.Fleet, ErpPermissions.Fleet.Default);
+    private static readonly RoleCenterLink ChangeLogEntries = new("Menu:ChangeLogEntries", "/erp/change-log-entries", ErpModuleRegistry.Core, ErpPermissions.ChangeLog.Default);
+    private static readonly RoleCenterLink SentEmails = new("Menu:SentEmails", "/erp/sent-emails", ErpModuleRegistry.Core, ErpPermissions.DocumentEmailing.Default);
 
     // Helpers
     private static RoleCenterMenu Link(RoleCenterLink link) => new(link.Route, link.NameKey, link, []);
@@ -767,12 +795,155 @@ public static class RoleCenterCatalog
             UserSetups,
             JobQueue,
             Profiles,
+            CompanyAccess,
             Modules,
             Theme,
         ],
         Approvals,
         PostingSetup,
         Integration
+    );
+
+    // Menus of the narrower roles: the part of an area one person works in.
+    private static readonly RoleCenterMenu Warehouse = Menu(
+        "warehouse",
+        "Menu:Warehouse",
+        WarehouseActivities,
+        Bins,
+        BinContents,
+        WarehouseEntries,
+        ReservationEntries,
+        PhysInvtOrders,
+        TransferOrders,
+        PostedTransfers,
+        ItemJournals,
+        ItemLedgerEntries
+    );
+
+    private static readonly RoleCenterMenu ShippingAndReceiving = Menu(
+        "shipping-receiving",
+        "Menu:Warehouse",
+        SalesOrders,
+        SalesReturnOrders,
+        PostedSalesShipments,
+        PurchaseOrders,
+        PurchaseReturnOrders,
+        PostedPurchaseReceipts,
+        TransferOrders,
+        PostedTransfers,
+        WarehouseActivities
+    );
+
+    private static readonly RoleCenterMenu Manufacturing = Menu(
+        "manufacturing",
+        "Menu:Manufacturing",
+        ProductionOrders,
+        PlanningWorksheet,
+        ProductionBoms,
+        Routings,
+        WorkCenters,
+        MachineCenters,
+        CapacityLedgerEntries,
+        AssemblyBoms,
+        AssemblyOrders,
+        QualityChecks,
+        ManufacturingSetup
+    );
+
+    private static readonly RoleCenterMenu ShopFloor = Menu(
+        "shop-floor",
+        "Menu:Manufacturing",
+        ProductionOrders,
+        AssemblyOrders,
+        WorkCenters,
+        MachineCenters,
+        CapacityLedgerEntries,
+        QualityChecks,
+        MaintenanceRequests
+    );
+
+    private static readonly RoleCenterMenu Service = Menu(
+        "service",
+        "Menu:Service",
+        ServiceBoard,
+        ServiceOrders,
+        ServiceContracts,
+        ServiceItems,
+        ServiceLedgerEntries,
+        WarrantyLedgerEntries,
+        ServiceOrderTypes,
+        FaultCodes,
+        ResolutionCodes,
+        ServiceSetup
+    );
+
+    private static readonly RoleCenterMenu Crm = Menu(
+        "crm",
+        "Menu:Crm",
+        CrmPipeline,
+        Opportunities,
+        Contacts,
+        Campaigns,
+        InteractionLogEntries,
+        MyActivities,
+        CustomerSubscriptions,
+        PipelineStages,
+        CloseOpportunityCodes,
+        ActivityTypes
+    );
+
+    private static readonly RoleCenterMenu Payroll = Menu(
+        "payroll",
+        "Menu:Payroll",
+        PayrollRuns,
+        Payslips,
+        EmployeePayItems,
+        PayrollEarnings,
+        PayrollDeductions,
+        PayrollTaxBands,
+        PayrollSetup
+    );
+
+    private static readonly RoleCenterMenu PeopleOperations = Menu(
+        "people-operations",
+        "Menu:HumanResources",
+        LeaveApplications,
+        LeaveLedgerEntries,
+        JobVacancies,
+        JobApplicants,
+        Appraisals
+    );
+
+    private static readonly RoleCenterMenu Operations = MenuWithSubMenus(
+        "operations",
+        "Menu:Maintenance",
+        [MaintenanceEquipment, MaintenanceRequests],
+        Menu("operations-quality", "Menu:Quality", QualityChecks),
+        Menu("operations-fleet", "Menu:Fleet", Vehicles, VehicleLogEntries)
+    );
+
+    private static readonly RoleCenterMenu PointOfSale = Menu(
+        "point-of-sale",
+        "Menu:PointOfSale",
+        PosSessions,
+        PosOrders,
+        CustomerSubscriptions,
+        PriceLists,
+        CustomerPriceGroups
+    );
+
+    private static readonly RoleCenterMenu Security = Menu(
+        "security",
+        "Menu:Setup",
+        Profiles,
+        CompanyAccess,
+        UserSetups,
+        ApprovalUserSetup,
+        WorkflowUserGroups,
+        WorkflowUserGroupMembers,
+        ChangeLogEntries,
+        SentEmails,
+        JobQueue
     );
 
     public static readonly IReadOnlyList<RoleCenterDefinition> All =
@@ -826,6 +997,94 @@ public static class RoleCenterCatalog
         new(
             ErpProfileIds.Administrator,
             [Link(Modules), Link(Profiles), Setup, PostingSetup, Integration, Finance, Reports]
+        ),
+        new(
+            ErpProfileIds.President,
+            [Link(Customers), Link(Vendors), Link(Items), Link(BankAccounts), Sales, Purchasing, Finance, Approvals, Reports]
+        ),
+        new(
+            ErpProfileIds.AccountingManager,
+            [
+                Link(ChartOfAccounts),
+                Link(GeneralJournal),
+                Link(BankAccounts),
+                Finance,
+                Journals,
+                CashManagement,
+                PeriodicActivities,
+                PostingSetup,
+                Approvals,
+                Reports,
+            ]
+        ),
+        new(
+            ErpProfileIds.Bookkeeper,
+            [
+                Link(GeneralJournal),
+                Link(Customers),
+                Link(Vendors),
+                Link(BankAccounts),
+                Journals,
+                CashManagement,
+                Menu("bookkeeper-documents", "Menu:Documents", SalesInvoices, SalesCreditMemos, PurchaseInvoices, PurchaseCreditMemos, PostedSalesInvoices, PostedPurchaseInvoices),
+                Reports,
+            ]
+        ),
+        new(
+            ErpProfileIds.SalesRelationshipManager,
+            [Link(Customers), Link(Contacts), Link(Opportunities), Link(SalesQuotes), Crm, Sales, Approvals, Reports]
+        ),
+        new(
+            ErpProfileIds.InventoryManager,
+            [Link(Items), Link(Locations), Link(TransferOrders), Inventory, Warehouse, Purchasing, Reports]
+        ),
+        new(
+            ErpProfileIds.WarehouseWorker,
+            [Link(WarehouseActivities), Link(Items), Link(Bins), Warehouse]
+        ),
+        new(
+            ErpProfileIds.ShippingAndReceiving,
+            [Link(SalesOrders), Link(PurchaseOrders), Link(Items), ShippingAndReceiving, Warehouse]
+        ),
+        new(
+            ErpProfileIds.ProductionPlanner,
+            [Link(ProductionOrders), Link(PlanningWorksheet), Link(Items), Manufacturing, Inventory, Purchasing, Reports]
+        ),
+        new(ErpProfileIds.ShopSupervisor, [Link(ProductionOrders), Link(WorkCenters), ShopFloor, Manufacturing, Reports]),
+        new(ErpProfileIds.MachineOperator, [Link(ProductionOrders), Link(MachineCenters), ShopFloor]),
+        new(
+            ErpProfileIds.ProjectManager,
+            [Link(Projects), Link(TimeSheets), Link(Resources), Link(Customers), ProjectsAndService, Sales, Reports]
+        ),
+        new(ErpProfileIds.TeamMember, [Link(TimeSheets), Link(LeaveApplications), Link(MyActivities), Link(RequestsToApprove)]),
+        new(
+            ErpProfileIds.ServiceDispatcher,
+            [Link(ServiceBoard), Link(ServiceOrders), Link(Customers), Link(Items), Service, Sales, Reports]
+        ),
+        new(ErpProfileIds.ServiceTechnician, [Link(ServiceBoard), Link(ServiceOrders), Link(ServiceItems), Link(TimeSheets)]),
+        new(
+            ErpProfileIds.SecurityAdministrator,
+            [Link(Profiles), Link(CompanyAccess), Link(UserSetups), Link(ChangeLogEntries), Security, Approvals]
+        ),
+        new(
+            ErpProfileIds.PayrollAdministrator,
+            [Link(Employees), Link(PayrollRuns), Link(Payslips), Payroll, HumanResources, Reports]
+        ),
+        new(
+            ErpProfileIds.PensionAdministrator,
+            [Link(PensionMembers), Link(PensionContributions), Link(Pensioners), Pensions, CashManagement, Approvals, Reports]
+        ),
+        new(
+            ErpProfileIds.AcademicRegistrar,
+            [Link(Students), Link(StudentApplications), Link(SemesterRegistrations), Academics, Reports]
+        ),
+        new(
+            ErpProfileIds.StoreManager,
+            [Link(PosSessions), Link(PosOrders), Link(Items), Link(Customers), PointOfSale, Inventory, Reports]
+        ),
+        new(
+            ErpProfileIds.OperationsManager,
+            [Link(MaintenanceRequests), Link(QualityChecks), Link(Vehicles), Operations, PeopleOperations, Reports]
         ),
     ];
 

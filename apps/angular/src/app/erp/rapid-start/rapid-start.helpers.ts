@@ -14,6 +14,8 @@ export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 
 export interface TableArea {
   area: string;
+  /** The area's name to show; the area key when the server sent none. */
+  label: string;
   tables: ConfigTableInfoDto[];
 }
 
@@ -32,6 +34,7 @@ export function groupTablesByArea(tables: ConfigTableInfoDto[]): TableArea[] {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([area, list]) => ({
       area,
+      label: list.find(t => t.areaDisplayName)?.areaDisplayName || area,
       tables: [...list].sort((a, b) =>
         (a.displayName || a.entityName || '').localeCompare(b.displayName || b.entityName || ''),
       ),

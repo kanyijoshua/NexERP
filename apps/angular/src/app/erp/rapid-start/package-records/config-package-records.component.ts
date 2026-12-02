@@ -1,3 +1,4 @@
+import { LocalizationService } from '@abp/ng.core';
 import { Confirmation, ConfirmationService, ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,6 +13,7 @@ import {
 } from '@proxy/rapid-start';
 import { combineLatest } from 'rxjs';
 import { finalize } from 'rxjs/operators';
+import { enumMemberLabel } from '../../erp-shared';
 import { CompanyService } from '../../services/company.service';
 import { errorsByField, sortFieldsByProcessingOrder } from '../rapid-start.helpers';
 
@@ -33,6 +35,7 @@ export class ConfigPackageRecordsComponent implements OnInit {
   private readonly toaster = inject(ToasterService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
+  private readonly localization = inject(LocalizationService);
 
   readonly pageSize = RECORDS_PAGE_SIZE;
 
@@ -162,6 +165,11 @@ export class ConfigPackageRecordsComponent implements OnInit {
       result.push(...byField[field].map(text => (field ? `${field}: ${text}` : text)));
     }
     return result;
+  }
+
+  /** An enum value of the field as text: its translation, or the value when it has none. */
+  enumLabel(fieldName: string | null | undefined, value: string): string {
+    return enumMemberLabel(this.localization, this.fieldInfo.find(f => f.name === fieldName)?.enumType, value);
   }
 
   enumValuesOf(fieldName: string | undefined): string[] {

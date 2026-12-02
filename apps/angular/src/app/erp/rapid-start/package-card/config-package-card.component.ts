@@ -1,4 +1,4 @@
-import { PermissionService } from '@abp/ng.core';
+import { LocalizationService, PermissionService } from '@abp/ng.core';
 import { Confirmation, ConfirmationService, ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,7 +19,7 @@ import {
 } from '@proxy/rapid-start';
 import { Observable } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
-import { ErpFactBoxGroup, FactBoxVisibilityService, readUploadFile, saveBlob } from '../../erp-shared';
+import { ErpFactBoxGroup, FactBoxVisibilityService, enumMemberLabel, readUploadFile, saveBlob } from '../../erp-shared';
 import { CompanyService } from '../../services/company.service';
 import { MAX_IMPORT_FILE_BYTES, TableArea, groupTablesByArea, sortFieldsByProcessingOrder } from '../rapid-start.helpers';
 
@@ -59,6 +59,7 @@ export class ConfigPackageCardComponent implements OnInit {
   private readonly toaster = inject(ToasterService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
+  private readonly localization = inject(LocalizationService);
 
   readonly canManage = inject(PermissionService).getGrantedPolicy('Erp.RapidStart.Manage');
 
@@ -352,6 +353,11 @@ export class ConfigPackageCardComponent implements OnInit {
   }
 
   /** Values a filter or a mapping can offer as a list, when the field is an enum. */
+  /** An enum value of the field as text: its translation, or the value when it has none. */
+  enumLabel(fieldName: string | null | undefined, value: string): string {
+    return enumMemberLabel(this.localization, this.tableFieldInfo.find(f => f.name === fieldName)?.enumType, value);
+  }
+
   enumValuesOf(fieldName: string): string[] {
     return this.tableFieldInfo.find(f => f.name === fieldName)?.enumValues ?? [];
   }

@@ -214,8 +214,8 @@ export class WarehouseManagementEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? dto.sourceNo ?? undefined }),
     newRecord: () => ({}),
     facts: dto => [
-      { labelKey: 'Erp::Type', value: WarehouseActivityType[dto.type] },
-      { labelKey: 'Erp::Status', value: WarehouseActivityStatus[dto.status] },
+      { labelKey: 'Erp::Type', value: `Erp::Enum:WarehouseActivityType.${WarehouseActivityType[dto.type]}`, type: 'key' },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:WarehouseActivityStatus.${WarehouseActivityStatus[dto.status]}`, type: 'key' },
     ],
     actions: [
       {
@@ -576,7 +576,7 @@ export class WarehouseManagementEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: () => ({ quantity: 1, dueDate: today(), postingDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AssemblyOrderStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AssemblyOrderStatus.${AssemblyOrderStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::RemainingQuantity', value: dto.remainingQuantity, type: 'number' },
       { labelKey: 'Erp::UnitCost', value: dto.unitCost, type: 'currency' },
     ],

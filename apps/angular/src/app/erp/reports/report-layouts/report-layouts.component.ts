@@ -13,7 +13,7 @@ import {
   ReportLayoutType,
   ReportNameDto,
 } from '@proxy/reporting';
-import { Observable, finalize, map } from 'rxjs';
+import { Observable, Subject, debounceTime, finalize, map, switchMap, catchError, of } from 'rxjs';
 import { CrudListBase, ErpTableColumn, saveBlob } from '../../erp-shared';
 
 export type StudioViewMode = 'visual' | 'split' | 'code' | 'preview';
@@ -21,7 +21,7 @@ export type PaperFormat = 'a4-portrait' | 'a4-landscape' | 'letter' | 'receipt';
 
 export interface ReportLayoutBlock {
   id: string;
-  type: 'header' | 'kpi-summary' | 'table' | 'notes' | 'signatures' | 'footer' | 'custom';
+  type: 'header' | 'kpi-summary' | 'table' | 'conditional' | 'notes' | 'signatures' | 'footer' | 'custom';
   title: string;
   enabled: boolean;
   icon: string;
@@ -40,6 +40,21 @@ export interface ReportLayoutBlock {
     tableBordered?: boolean;
     tableDense?: boolean;
     headerBgColor?: string;
+    /** Column key to group the detail rows by, e.g. "category". */
+    groupBy?: string;
+    groupSubtotals?: boolean;
+    sortBy?: string;
+    sortDesc?: boolean;
+    topN?: number | null;
+    /** Leaves the report's own total rows out (grouping always does). */
+    hideTotals?: boolean;
+    /** Adds a footer with the total of every number column. */
+    showColumnTotals?: boolean;
+    highlightNegative?: boolean;
+    // Conditional section
+    conditionExpr?: string;
+    thenHtml?: string;
+    elseHtml?: string;
     // Notes
     notesTitle?: string;
     notesContent?: string;
@@ -141,6 +156,12 @@ export class ReportLayoutsComponent
       icon: 'fas fa-table',
     },
     {
+      type: 'conditional',
+      title: 'Conditional Section',
+      desc: 'Shown only when a condition holds, with optional else',
+      icon: 'fas fa-code-branch',
+    },
+    {
       type: 'notes',
       title: 'Terms & Callout Box',
       desc: 'Important notices, audit remarks, payment terms',
@@ -174,9 +195,30 @@ export class ReportLayoutsComponent
     { tag: '{{PrintedOn}}', desc: 'Formatted execution timestamp' },
     { tag: '{{#Columns}}<th>{{Header}}</th>{{/Columns}}', desc: 'Table column headers' },
     { tag: '{{#Rows}}<tr class="{{RowClass}}">{{#Cells}}<td>{{Value}}</td>{{/Cells}}</tr>{{/Rows}}', desc: 'Data rows and cells' },
+    { tag: '{{#If IsTotal}}…{{Else}}…{{/If}}', desc: 'Logic: show one part or the other (inside Rows)' },
+    { tag: "{{#If Cell:amount < 0 and not IsTotal}}…{{/If}}", desc: 'Logic: compare values; and / or / not' },
+    { tag: '{{#Unless IsLast}}, {{/Unless}}', desc: 'Logic: show unless a condition holds' },
+    {
+      tag: '{{#Groups by=Cell:category}}<h3>{{GroupKey}} ({{RowCount}})</h3>{{#Rows}}…{{/Rows}}{{/Groups}}',
+      desc: 'Grouping: one block per distinct value, detail rows only',
+    },
+    { tag: '{{#Groups by=Cell:category sort=Sum:balance desc top=5}}…{{/Groups}}', desc: 'Grouping: sort groups by a total, keep the top N' },
+    { tag: '{{#Columns}}<td>{{Total}}</td>{{/Columns}}', desc: 'Totals: sum of each number column (per group inside Groups)' },
+    { tag: '{{Sum:balance}}', desc: 'Totals: Sum / Avg / Min / Max of a column' },
+    { tag: '{{RowCount}}', desc: 'Totals: number of detail rows' },
+    { tag: '{{#Rows details sort=Cell:balance desc top=10}}…{{/Rows}}', desc: 'Rows: details/totals only, sort, top N' },
+    { tag: '{{RowNo}}', desc: 'Rows: running line number' },
+    { tag: "{{Cell:balance|abs|number:0}}", desc: 'Format: abs, negate, number:N, blankzero' },
+    { tag: "{{Cell:name|upper|truncate:30|default:'-'}}", desc: 'Format: upper, lower, trim, truncate:N, default' },
+    { tag: '{{FromDate|date:dd MMM yyyy}}', desc: 'Format: date pattern' },
   ];
 
   blocks: ReportLayoutBlock[] = [];
+
+  /** Whether the live preview came from the server's renderer, which understands the whole language. */
+  serverPreview = false;
+  serverPreviewError = '';
+  private readonly serverPreview$ = new Subject<string>();
 
   // RDLC import
   isImportOpen = false;
@@ -209,6 +251,31 @@ export class ReportLayoutsComponent
       .subscribe(template => {
         this.builtInTemplate = template;
       });
+
+    // Layouts with logic, groupings, totals or pipes are rendered by the server, the same
+    // renderer a printed report uses, so the preview never disagrees with the print.
+    this.serverPreview$
+      .pipe(
+        debounceTime(400),
+        switchMap(template =>
+          this.service.runPreview({ templateContent: template }, { skipHandleError: true }).pipe(
+            map(html => ({ html, error: '' })),
+            catchError(err => of({ html: null as string | null, error: (err?.error?.error?.message as string) ?? 'The layout is not valid.' })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ html, error }) => {
+        this.serverPreviewError = error;
+        if (html !== null) {
+          this.livePreviewDoc = this.sanitizer.bypassSecurityTrustHtml(html);
+        }
+      });
+  }
+
+  /** Whether the template uses more than the client-side preview understands. */
+  static usesAdvancedSyntax(template: string): boolean {
+    return /\{\{\s*(#\s*(If|Unless|Groups)\b|Else\s*\}\}|#\s*(Rows|Columns)\s+[^}\s]|(Sum|Avg|Min|Max):|RowCount\b|RowNo\b|Total\b|Is[A-Z])|\{\{[^}]*\|/.test(template);
   }
 
   protected getList = (_query: ABP.PageQueryParams): Observable<PagedResultDto<ReportLayoutDto>> =>
@@ -448,6 +515,9 @@ export class ReportLayoutsComponent
         notesContent: 'Custom section text and details.',
         footerText: 'NexERP Generated Document',
         customHtml: '<div class="alert alert-info p-3">Custom reporting section</div>',
+        conditionExpr: 'RowCount > 0',
+        thenHtml: '<p>This report lists {{RowCount}} lines.</p>',
+        elseHtml: '<p>There is nothing to report for this period.</p>',
       },
     };
 
@@ -573,6 +643,16 @@ export class ReportLayoutsComponent
       tr.indent-1 td:first-child { padding-left: 1.5rem; }
       tr.indent-2 td:first-child { padding-left: 3rem; }
       tr.indent-3 td:first-child { padding-left: 4.5rem; }
+      td.negative { color: #b91c1c; }
+      tr.group-header td {
+        background: #eef2f7;
+        color: ${this.themePrimaryColor};
+        font-weight: 700;
+        border-top: 1px solid #cbd5e1;
+      }
+      .group-count { color: #64748b; font-weight: 400; margin-left: 0.25rem; }
+      tr.group-total td { font-weight: 600; border-top: 1px solid #cbd5e1; background: #f8fafc; }
+      tfoot tr.total td { font-weight: 700; border-top: 2px solid ${this.themePrimaryColor}; background: #f1f5f9; }
       .callout-box {
         background: #f8fafc;
         border-left: 4px solid ${this.themePrimaryColor};
@@ -634,16 +714,19 @@ export class ReportLayoutsComponent
         }
         bodyHtml += `</div>\n`;
       } else if (b.type === 'table') {
+        bodyHtml += this.tableHtml(b);
+      } else if (b.type === 'conditional') {
+        const condition = (b.config.conditionExpr || '').trim() || 'RowCount > 0';
         bodyHtml += `
-<table>
-  <thead>
-    <tr>{{#Columns}}<th>{{Header}}</th>{{/Columns}}</tr>
-  </thead>
-  <tbody>
-    {{#Rows}}<tr class="{{RowClass}} indent-{{Indent}}">{{#Cells}}<td class="{{Kind}}">{{Value}}</td>{{/Cells}}</tr>
-    {{/Rows}}
-  </tbody>
-</table>
+{{#If ${condition}}}
+${b.config.thenHtml || ''}
+`;
+        if ((b.config.elseHtml || '').trim()) {
+          bodyHtml += `{{Else}}
+${b.config.elseHtml}
+`;
+        }
+        bodyHtml += `{{/If}}
 `;
       } else if (b.type === 'notes') {
         bodyHtml += `
@@ -697,9 +780,71 @@ ${bodyHtml}
       return;
     }
 
+    this.serverPreview = ReportLayoutsComponent.usesAdvancedSyntax(rawTemplate);
+    if (this.serverPreview) {
+      this.serverPreview$.next(rawTemplate);
+      return;
+    }
+
+    this.serverPreviewError = '';
     const sample = this.getSampleData(this.sampleDataset);
     const rendered = this.interpolateSample(rawTemplate, sample);
     this.livePreviewDoc = this.sanitizer.bypassSecurityTrustHtml(rendered);
+  }
+
+  /**
+   * The table block as layout markup: grouped or flat, sorted, cut to the top rows, with
+   * negative amounts marked and column totals underneath, as the block's options say.
+   */
+  tableHtml(b: ReportLayoutBlock): string {
+    const key = (value: string | undefined) => (value || '').trim().replace(/[^A-Za-z0-9_]/g, '');
+    const groupBy = key(b.config.groupBy);
+    const sortBy = key(b.config.sortBy);
+    const top = b.config.topN && b.config.topN > 0 ? Math.floor(b.config.topN) : null;
+
+    const rowArgs = [
+      b.config.hideTotals && !groupBy ? 'details' : '',
+      sortBy ? `sort=Cell:${sortBy}` : '',
+      sortBy && b.config.sortDesc ? 'desc' : '',
+      top ? `top=${top}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const cell = b.config.highlightNegative
+      ? `<td class="{{Kind}}{{#If Kind = 'number' and Value < 0}} negative{{/If}}">{{Value}}</td>`
+      : `<td class="{{Kind}}">{{Value}}</td>`;
+    const rows = `{{#Rows${rowArgs ? ' ' + rowArgs : ''}}}<tr class="{{RowClass}} indent-{{Indent}}">{{#Cells}}${cell}{{/Cells}}</tr>
+    {{/Rows}}`;
+
+    let body = rows;
+    if (groupBy) {
+      const subtotal = b.config.groupSubtotals
+        ? `<tr class="group-total">{{#Columns}}<td class="{{Kind}}">{{#If IsFirst}}Subtotal{{Else}}{{Total}}{{/If}}</td>{{/Columns}}</tr>
+    `
+        : '';
+      body = `{{#Groups by=Cell:${groupBy}}}<tr class="group-header"><td colspan="99">{{GroupKey|default:'(blank)'}}<span class="group-count">({{RowCount}})</span></td></tr>
+    ${rows}
+    ${subtotal}{{/Groups}}`;
+    }
+
+    const footer = b.config.showColumnTotals
+      ? `
+  <tfoot>
+    <tr class="total">{{#Columns}}<td class="{{Kind}}">{{#If IsFirst}}Total{{Else}}{{Total}}{{/If}}</td>{{/Columns}}</tr>
+  </tfoot>`
+      : '';
+
+    return `
+<table>
+  <thead>
+    <tr>{{#Columns}}<th>{{Header}}</th>{{/Columns}}</tr>
+  </thead>
+  <tbody>
+    ${body}
+  </tbody>${footer}
+</table>
+`;
   }
 
   getSampleData(dataset: string) {

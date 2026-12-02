@@ -579,6 +579,150 @@
                     </label>
                   </div>
                 </div>
+                <div *ngIf="block.type === 'table'" class="row g-2 mt-1">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="tbl-group-{{ block.id }}">Group rows by column</label>
+                    <input
+                      id="tbl-group-{{ block.id }}"
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="e.g. category"
+                      [(ngModel)]="block.config.groupBy"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="tbl-sort-{{ block.id }}">Sort rows by column</label>
+                    <input
+                      id="tbl-sort-{{ block.id }}"
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="e.g. balance"
+                      [(ngModel)]="block.config.sortBy"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    />
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="tbl-top-{{ block.id }}">Show only the first rows</label>
+                    <input
+                      id="tbl-top-{{ block.id }}"
+                      type="number"
+                      min="1"
+                      class="form-control form-control-sm"
+                      placeholder="All rows"
+                      [(ngModel)]="block.config.topN"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    />
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-3">
+                    <div class="form-check">
+                      <input
+                        id="tbl-desc-{{ block.id }}"
+                        class="form-check-input"
+                        type="checkbox"
+                        [disabled]="!block.config.sortBy"
+                        [(ngModel)]="block.config.sortDesc"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="syncBlocksToTemplate()"
+                      />
+                      <label class="form-check-label small" for="tbl-desc-{{ block.id }}">Largest first</label>
+                    </div>
+                    <div class="form-check">
+                      <input
+                        id="tbl-subtotals-{{ block.id }}"
+                        class="form-check-input"
+                        type="checkbox"
+                        [disabled]="!block.config.groupBy"
+                        [(ngModel)]="block.config.groupSubtotals"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="syncBlocksToTemplate()"
+                      />
+                      <label class="form-check-label small" for="tbl-subtotals-{{ block.id }}">Subtotal each group</label>
+                    </div>
+                    <div class="form-check">
+                      <input
+                        id="tbl-hidetotals-{{ block.id }}"
+                        class="form-check-input"
+                        type="checkbox"
+                        [(ngModel)]="block.config.hideTotals"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="syncBlocksToTemplate()"
+                      />
+                      <label class="form-check-label small" for="tbl-hidetotals-{{ block.id }}">Leave out the report's total rows</label>
+                    </div>
+                    <div class="form-check">
+                      <input
+                        id="tbl-coltotals-{{ block.id }}"
+                        class="form-check-input"
+                        type="checkbox"
+                        [(ngModel)]="block.config.showColumnTotals"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="syncBlocksToTemplate()"
+                      />
+                      <label class="form-check-label small" for="tbl-coltotals-{{ block.id }}">Column totals row</label>
+                    </div>
+                    <div class="form-check">
+                      <input
+                        id="tbl-negative-{{ block.id }}"
+                        class="form-check-input"
+                        type="checkbox"
+                        [(ngModel)]="block.config.highlightNegative"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="syncBlocksToTemplate()"
+                      />
+                      <label class="form-check-label small" for="tbl-negative-{{ block.id }}">Show negative amounts in red</label>
+                    </div>
+                  </div>
+                  <div class="col-12 small text-muted">
+                    Column names are the report's column keys (the preview's sample has accountNo, name, category, debit, credit, balance).
+                    Grouping lists detail rows only, under one heading per value.
+                  </div>
+                </div>
+
+                <!-- Conditional Section Config -->
+                <div *ngIf="block.type === 'conditional'" class="row g-2">
+                  <div class="col-12">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="cond-expr-{{ block.id }}">Show when</label>
+                    <input
+                      id="cond-expr-{{ block.id }}"
+                      type="text"
+                      class="form-control form-control-sm font-monospace"
+                      placeholder="e.g. RowCount > 0 and Sum:balance < 0"
+                      [(ngModel)]="block.config.conditionExpr"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    />
+                    <div class="form-text">
+                      Compare with = != &gt; &gt;= &lt; &lt;= contains startswith endswith; join with and / or; prefix not.
+                      Values: Title, RowCount, Sum:/Avg:/Min:/Max: a column, numbers and 'quoted text'.
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="cond-then-{{ block.id }}">Then show (HTML)</label>
+                    <textarea
+                      id="cond-then-{{ block.id }}"
+                      rows="3"
+                      class="form-control form-control-sm font-monospace"
+                      [(ngModel)]="block.config.thenHtml"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    ></textarea>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="cond-else-{{ block.id }}">Otherwise show (HTML, optional)</label>
+                    <textarea
+                      id="cond-else-{{ block.id }}"
+                      rows="3"
+                      class="form-control form-control-sm font-monospace"
+                      [(ngModel)]="block.config.elseHtml"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="syncBlocksToTemplate()"
+                    ></textarea>
+                  </div>
+                </div>
 
                 <!-- 4. Notes & Callouts Config -->
                 <div *ngIf="block.type === 'notes'" class="row g-2">
@@ -697,8 +841,19 @@
               </select>
 
               <span class="text-white-50 ms-2"><i class="fas fa-database me-1"></i>Data:</span>
+              @if (serverPreview) {
+                <span class="text-white-50 small" title="Logic, groupings and totals are rendered by the server against its sample figures">
+                  <i class="fas fa-server me-1"></i>Server render
+                </span>
+              }
+              @if (serverPreviewError) {
+                <span class="badge bg-danger ms-1" [title]="serverPreviewError">
+                  <i class="fas fa-triangle-exclamation me-1"></i>{{ serverPreviewError }}
+                </span>
+              }
               <select
                 [value]="sampleDataset"
+                [disabled]="serverPreview"
                 (change)="setSampleDataset($any($event.target).value)"
                 title="Sample dataset to test layout"
               >

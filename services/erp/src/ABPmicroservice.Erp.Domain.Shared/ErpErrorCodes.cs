@@ -10,6 +10,7 @@ public static class ErpErrorCodes
         public const string CompanyNameAlreadyExists = Prefix + ":Companies:00001";
         public const string CompanyRequired = Prefix + ":Companies:00002";
         public const string CompanyNotFound = Prefix + ":Companies:00003";
+        public const string LastCompanyAccess = Prefix + ":Companies:00004";
     }
 
     public static class NoSeries
@@ -47,6 +48,8 @@ public static class ErpErrorCodes
         public const string SpecificApproverRequired = Prefix + ":Approvals:00018";
         public const string WorkflowTemplateNotFound = Prefix + ":Approvals:00019";
         public const string WorkflowUserGroupNotFound = Prefix + ":Approvals:00020";
+        public const string WorkflowTableRequired = Prefix + ":Approvals:00021";
+        public const string RecordNotFound = Prefix + ":Approvals:00022";
     }
 
     public static class Dimensions

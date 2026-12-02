@@ -301,7 +301,7 @@ export class PensionAdministrationEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: () => ({ effectiveDate: today(), incrementPct: 0, minimumMonthlyPension: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: PensionIncrementStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:PensionIncrementStatus.${PensionIncrementStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::NoOfPensioners', value: dto.noOfPensioners, type: 'number' },
       { labelKey: 'Erp::TotalMonthlyIncrease', value: dto.totalMonthlyIncrease, type: 'currency' },
       { labelKey: 'Erp::TotalArrears', value: dto.totalArrears, type: 'currency' },

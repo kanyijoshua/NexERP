@@ -80,7 +80,7 @@ export class StudentAccountEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ postingDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicDocumentStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicDocumentStatus.${AcademicDocumentStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Amount', value: dto.amount, type: 'currency' },
     ],
     actions: [
@@ -131,7 +131,7 @@ export class StudentAccountEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ documentDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicRequestStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicRequestStatus.${AcademicRequestStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::Amount', value: dto.amount, type: 'currency' },
       { labelKey: 'Erp::PaymentVoucherNo', value: dto.paymentVoucherNo },
     ],
@@ -183,9 +183,9 @@ export class StudentAccountEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.studentName ?? undefined }),
     newRecord: () => ({ changeType: StudentChangeType.Deferment, effectiveDate: today() }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: AcademicRequestStatus[dto.status] },
-      { labelKey: 'Erp::PreviousStatus', value: StudentStatus[dto.previousStatus] },
-      { labelKey: 'Erp::NewStatus', value: StudentStatus[dto.newStatus] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:AcademicRequestStatus.${AcademicRequestStatus[dto.status]}`, type: 'key' },
+      { labelKey: 'Erp::PreviousStatus', value: `Erp::Enum:StudentStatus.${StudentStatus[dto.previousStatus]}`, type: 'key' },
+      { labelKey: 'Erp::NewStatus', value: `Erp::Enum:StudentStatus.${StudentStatus[dto.newStatus]}`, type: 'key' },
     ],
     actions: [
       {

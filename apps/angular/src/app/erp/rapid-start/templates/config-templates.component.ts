@@ -1,3 +1,4 @@
+import { LocalizationService } from '@abp/ng.core';
 import { Confirmation, ConfirmationService, ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,6 +11,7 @@ import {
   ConfigTemplateService,
 } from '@proxy/rapid-start';
 import { finalize } from 'rxjs/operators';
+import { enumMemberLabel } from '../../erp-shared';
 import { CompanyService } from '../../services/company.service';
 import { TableArea, groupTablesByArea } from '../rapid-start.helpers';
 
@@ -36,6 +38,7 @@ export class ConfigTemplatesComponent implements OnInit {
   private readonly companyService = inject(CompanyService);
   private readonly toaster = inject(ToasterService);
   private readonly confirmation = inject(ConfirmationService);
+  private readonly localization = inject(LocalizationService);
 
   templates: ConfigTemplateDto[] = [];
   catalog: ConfigTableInfoDto[] = [];
@@ -130,6 +133,11 @@ export class ConfigTemplatesComponent implements OnInit {
 
   fieldOf(fieldName: string): ConfigFieldInfoDto | undefined {
     return this.fields.find(f => f.name === fieldName);
+  }
+
+  /** An enum value of the field as text: its translation, or the value when it has none. */
+  enumLabel(fieldName: string | null | undefined, value: string): string {
+    return enumMemberLabel(this.localization, this.fieldOf(fieldName ?? '')?.enumType, value);
   }
 
   /** The values a line can choose from: an enum's values, or yes / no for a boolean. */

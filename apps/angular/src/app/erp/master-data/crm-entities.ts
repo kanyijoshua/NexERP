@@ -161,7 +161,7 @@ export class CrmEntities {
     toItem: dto => ({ id: dto.id, code: dto.no ?? '', name: dto.description ?? undefined }),
     newRecord: term => ({ kind: OpportunityKind.Lead, description: term ?? '', priority: OpportunityPriority.Normal, expectedRevenue: 0 }),
     facts: dto => [
-      { labelKey: 'Erp::Status', value: OpportunityStatus[dto.status] },
+      { labelKey: 'Erp::Status', value: `Erp::Enum:OpportunityStatus.${OpportunityStatus[dto.status]}`, type: 'key' },
       { labelKey: 'Erp::WeightedRevenue', value: dto.weightedRevenue, type: 'currency' },
       { labelKey: 'Erp::CloseOpportunityCode', value: dto.closeOpportunityCode },
     ],

@@ -1,10 +1,11 @@
-import { PermissionService } from '@abp/ng.core';
+import { LocalizationService, PermissionService } from '@abp/ng.core';
 import { Confirmation, ConfirmationService, ToasterService } from '@abp/ng.theme.shared';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import {
   ApprovalDocumentKind,
+  ApprovalTableDto,
   ApprovalUserSetupDto,
   ApprovalUserSetupService,
   ApproverLimitType,
@@ -23,6 +24,7 @@ import {
 } from '@proxy/workflows';
 import { CodeTableDto } from '@proxy/companies';
 import { Observable, finalize, map, of, tap } from 'rxjs';
+import { enumMemberLabel } from '../../erp-shared';
 import { CompanyService } from '../../services/company.service';
 
 export interface WorkflowCondition {
@@ -43,6 +45,8 @@ export interface ConditionColumnOption {
   label: string;
   type: 'number' | 'text' | 'select' | 'date';
   options?: string[];
+  /** The enum the options are members of, to show them translated. */
+  enumType?: string;
 }
 
 /** Shown until the server has said which fields a document kind has. */
@@ -58,7 +62,7 @@ function toConditionColumn(field: WorkflowConditionFieldDto): ConditionColumnOpt
     case WorkflowConditionFieldType.Boolean:
       return { field: field.field ?? '', label: field.label ?? '', type: 'select', options: ['Yes', 'No'] };
     case WorkflowConditionFieldType.Option:
-      return { field: field.field ?? '', label: field.label ?? '', type: 'select', options: field.options ?? [] };
+      return { field: field.field ?? '', label: field.label ?? '', type: 'select', options: field.options ?? [], enumType: field.enumType };
     default:
       return { field: field.field ?? '', label: field.label ?? '', type: 'text' };
   }
@@ -71,7 +75,25 @@ const DOCUMENT_LABELS: Record<ApprovalDocumentKind, string> = {
   [ApprovalDocumentKind.PurchaseRequisition]: 'purchase requisition',
   [ApprovalDocumentKind.Tender]: 'tender',
   [ApprovalDocumentKind.LeaveApplication]: 'leave application',
+  [ApprovalDocumentKind.Record]: 'record',
 };
+
+/** The "Apply to" choice as one value: a document kind ("k:1") or a table ("t:Customer"). */
+export function encodeAppliesTo(kind: ApprovalDocumentKind, tableName?: string | null): string {
+  return kind === ApprovalDocumentKind.Record && tableName ? `t:${tableName}` : `k:${kind}`;
+}
+
+export function decodeAppliesTo(value: string): { kind: ApprovalDocumentKind; tableName: string | null } {
+  return value?.startsWith('t:')
+    ? { kind: ApprovalDocumentKind.Record, tableName: value.slice(2) }
+    : { kind: Number((value ?? 'k:1').slice(2)) as ApprovalDocumentKind, tableName: null };
+}
+
+/** The tables a workflow can apply to, by module, for the grouped picker. */
+export interface ApprovalTableGroup {
+  area: string;
+  tables: ApprovalTableDto[];
+}
 
 /** Same wording as the server: the trigger event of a document kind. */
 export function requestedEventName(kind: ApprovalDocumentKind): string {
@@ -115,7 +137,10 @@ export class WorkflowsComponent implements OnInit {
   private readonly userSetupService = inject(ApprovalUserSetupService);
   private readonly userGroupService = inject(WorkflowUserGroupService);
 
-  readonly documentKinds = approvalDocumentKindOptions;
+  /** The document types; records of any table are offered as tables below them. */
+  readonly documentKinds = approvalDocumentKindOptions.filter(o => o.value !== ApprovalDocumentKind.Record);
+  approvalTableGroups: ApprovalTableGroup[] = [];
+  private approvalTableNames = new Map<string, string>();
   readonly limitTypes = approverLimitTypeOptions;
   readonly approverTypes = workflowApproverTypeOptions;
   readonly ApproverLimitType = ApproverLimitType;
@@ -126,6 +151,7 @@ export class WorkflowsComponent implements OnInit {
   readonly operators = ['>=', '>', '<=', '<', '=', '<>', 'contains'];
 
   readonly canManage = inject(PermissionService).getGrantedPolicy('Erp.Workflows.Manage');
+  private readonly localization = inject(LocalizationService);
 
   workflows: WorkflowDto[] = [];
   expandedId: string | null = null;
@@ -170,13 +196,39 @@ export class WorkflowsComponent implements OnInit {
     this.load();
     this.loadApprovalUsers();
     this.loadUserGroups();
+    this.loadApprovalTables();
     this.companyService.companyChanged$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.load();
         this.loadApprovalUsers();
         this.loadUserGroups();
+        this.loadApprovalTables();
       });
+  }
+
+  /** Every table of the modules switched on in this company, grouped by module. */
+  loadApprovalTables(): void {
+    this.service
+      .getApprovalTables()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(result => {
+        const byArea = new Map<string, ApprovalTableDto[]>();
+        for (const table of result.items ?? []) {
+          const area = table.area ?? '';
+          byArea.set(area, [...(byArea.get(area) ?? []), table]);
+        }
+
+        this.approvalTableGroups = [...byArea.entries()].map(([area, tables]) => ({ area, tables }));
+        this.approvalTableNames = new Map((result.items ?? []).map(t => [t.name ?? '', t.displayName ?? t.name ?? '']));
+      });
+  }
+
+  /** What a workflow applies to, as the list shows it: the table for a record workflow. */
+  appliesToLabel(workflow: WorkflowDto): string | null {
+    return workflow.documentKind === ApprovalDocumentKind.Record && workflow.tableName
+      ? (this.approvalTableNames.get(workflow.tableName) ?? workflow.tableName)
+      : null;
   }
 
   load(): void {
@@ -448,6 +500,11 @@ export class WorkflowsComponent implements OnInit {
 
   onConditionValueChange(): void {
     this.syncConditionsToForm();
+  }
+
+  /** A condition option as text: an enum member translated, otherwise as it is. */
+  optionLabel(field: string, value: string): string {
+    return enumMemberLabel(this.localization, this.getColumnOption(field)?.enumType, value);
   }
 
   getColumnOption(field: string): ConditionColumnOption | undefined {
@@ -737,6 +794,7 @@ export class WorkflowsComponent implements OnInit {
       code: raw.code,
       description: raw.description,
       documentKind: raw.documentKind,
+      tableName: raw.documentKind === ApprovalDocumentKind.Record ? raw.tableName : undefined,
       minimumAmount: raw.minimumAmount,
       approverLimitType: raw.approverLimitType,
       dueDays: raw.dueDays,
@@ -821,6 +879,11 @@ export class WorkflowsComponent implements OnInit {
         workflow?.documentKind ?? ApprovalDocumentKind.PurchaseDocument,
         Validators.required,
       ],
+      tableName: [workflow?.tableName ?? null],
+      appliesTo: [
+        encodeAppliesTo(workflow?.documentKind ?? ApprovalDocumentKind.PurchaseDocument, workflow?.tableName),
+        Validators.required,
+      ],
       minimumAmount: [workflow?.minimumAmount ?? 0, [Validators.required, Validators.min(0)]],
       approverLimitType: [
         workflow?.approverLimitType ?? ApproverLimitType.DirectApprover,
@@ -852,6 +915,17 @@ export class WorkflowsComponent implements OnInit {
     grp.get('documentKind')?.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(val => this.onDocumentKindChange(val));
+
+    // One picker sets both the kind and, for records, the table.
+    grp.get('appliesTo')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(value => {
+        const { kind, tableName } = decodeAppliesTo(value ?? '');
+        grp.get('tableName')?.setValue(tableName);
+        if (grp.get('documentKind')?.value !== kind) {
+          grp.get('documentKind')?.setValue(kind);
+        }
+      });
 
     grp.get('minimumAmount')?.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))

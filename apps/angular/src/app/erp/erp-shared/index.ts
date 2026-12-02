@@ -1,5 +1,6 @@
 export * from './erp-shared.module';
 export * from './models';
+export * from './enum-label';
 export * from './crud-list/crud-list.base';
 export * from './page-toolbar/page-toolbar.component';
 export * from './lookup/lookup.component';

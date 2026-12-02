@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ABPmicroservice.Erp.Exporting;
+using ABPmicroservice.Erp.Modules;
 using ABPmicroservice.Erp.Permissions;
 using Microsoft.AspNetCore.Authorization;
 using Volo.Abp;
@@ -47,6 +49,7 @@ public class WorkflowAppService : ErpAppService, IWorkflowAppService
 
         var workflow = new Workflow(GuidGenerator.Create(), code, input.Description, input.DocumentKind,
             input.MinimumAmount, input.ApproverLimitType, input.DueDays);
+        workflow.SetTable(CheckTable(input));
         await ApplyApproversAsync(workflow, input);
         ApplySteps(workflow, input);
 
@@ -66,6 +69,7 @@ public class WorkflowAppService : ErpAppService, IWorkflowAppService
         }
 
         workflow.Update(input.Description, input.DocumentKind, input.MinimumAmount, input.ApproverLimitType, input.DueDays);
+        workflow.SetTable(CheckTable(input));
         await ApplyApproversAsync(workflow, input);
         ApplySteps(workflow, input);
 
@@ -110,6 +114,7 @@ public class WorkflowAppService : ErpAppService, IWorkflowAppService
                 Label = f.Label,
                 Type = f.Type,
                 Options = f.Options.ToList(),
+                EnumType = f.EnumType,
             })
             .ToList();
         return Task.FromResult(new ListResultDto<WorkflowConditionFieldDto>(fields));
@@ -159,6 +164,55 @@ public class WorkflowAppService : ErpAppService, IWorkflowAppService
         var copy = source.CopyAs(GuidGenerator.Create(), code, input.Description, GuidGenerator.Create);
         await _workflowRepository.InsertAsync(copy, autoSave: true);
         return Map(copy);
+    }
+
+    public async Task<ListResultDto<ApprovalTableDto>> GetApprovalTablesAsync()
+    {
+        var states = await LazyServiceProvider.LazyGetRequiredService<ErpModuleManager>().GetStatesAsync();
+
+        var tables = LazyServiceProvider.LazyGetRequiredService<ErpEntityRegistry>()
+            .GetAll()
+            .Select(d => (Definition: d, Module: ErpModuleRegistry.ForType(d.EntityType)))
+            .Where(t => t.Module == null || ErpModuleManager.IsEnabledIn(t.Module.Code, states))
+            .Select(t => new ApprovalTableDto
+            {
+                Name = t.Definition.Name,
+                DisplayName = ErpEntityField.Humanize(t.Definition.Name),
+                Area = AreaName(t.Module),
+            })
+            .OrderBy(t => t.Area, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(t => t.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        return new ListResultDto<ApprovalTableDto>(tables);
+    }
+
+    private string AreaName(ErpModuleDefinition module)
+    {
+        if (module == null || module.IsCore)
+        {
+            return L["Menu:Setup"];
+        }
+
+        var text = L["Module:" + module.Code];
+        return text.ResourceNotFound ? ErpEntityField.Humanize(module.Code) : text.Value;
+    }
+
+    /// <summary>The registered name of a record workflow's table; refuses a table that does not exist.</summary>
+    private string CheckTable(CreateUpdateWorkflowDto input)
+    {
+        if (input.DocumentKind != ApprovalDocumentKind.Record)
+        {
+            return null;
+        }
+
+        if (input.TableName.IsNullOrWhiteSpace())
+        {
+            throw new BusinessException(ErpErrorCodes.Approvals.WorkflowTableRequired);
+        }
+
+        return LazyServiceProvider.LazyGetRequiredService<ErpEntityRegistry>().Find(input.TableName)?.Name
+            ?? throw new BusinessException(ErpErrorCodes.Exporting.UnknownEntity).WithData("entityName", input.TableName);
     }
 
     private async Task<string> CheckNewCodeAsync(string input)
